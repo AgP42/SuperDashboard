@@ -91,19 +91,22 @@ async function recommitLastElement(
  * modifyElements (the programmatic equivalent of a move) does. Returns true if
  * the text box was inserted.
  */
-async function insertLockedText(clip: Clip, pageSize: {width: number; height: number}, cfg: any): Promise<boolean> {
+async function insertLockedText(rawText: string, pageSize: {width: number; height: number}, cfg: any, snugWidth = false): Promise<boolean> {
   // normalize() has already validated these, so read them straight.
   const fontSize: number = cfg?.clipFontSize ?? 96;
   const fontPath: string = cfg?.clipFontPath ?? '';
   const pageW = (pageSize && pageSize.width) || 1404;
   const pageH = (pageSize && pageSize.height) || 1872;
-  const w = Math.min(pageW - 200, 1000);
+  // snugWidth (one-line results like a Calculator paste): a box just wider than
+  // the text, so lasso-selecting it doesn't grab a 1000 px wide frame.
+  const longest = Math.max(1, ...rawText.trim().split('\n').map(l => l.length));
+  const w = snugWidth ? Math.min(pageW - 200, Math.max(160, Math.round(longest * fontSize * 0.62) + 40)) : Math.min(pageW - 200, 1000);
   // The firmware RE-FITS the text to fill its box on the first relayout (a move):
   // measured on device, it lands on fontSize = boxHeight / (1.667 * lines). So an
   // oversized box (we used to reserve 4 lines) made a 28pt paste jump to 96pt as
   // soon as it was moved. Size the box SNUGLY to the text instead, and the
   // firmware's own fit reproduces exactly the fontSize we asked for.
-  const text = clip.text!.trim();
+  const text = rawText.trim();
   const LINE = 5 / 3; // box height consumed per line, per fontSize unit
   const perLine = Math.max(8, Math.floor(w / (fontSize * 0.55))); // rough advance width
   const lines = Math.max(
@@ -386,7 +389,7 @@ export async function pasteClip(clip: Clip, preferText = !!(clip.text && clip.te
     let viaSticker = false;
     let anchorRect: Rect | null = null;
     if (asText) {
-      ok = await insertLockedText(clip, pageSize, cfg);
+      ok = await insertLockedText(clip.text!, pageSize, cfg);
     } else {
       const s = await insertStickerClip(clip, path, pageNum, pageSize);
       if (s.ok) {
@@ -429,5 +432,37 @@ export async function pasteClip(clip: Clip, preferText = !!(clip.text && clip.te
     leavePlugin();
   } catch (e: any) {
     ToastAndroid.show(`Paste error: ${e && e.message}`, ToastAndroid.SHORT);
+  }
+}
+
+/** Paste plain text (e.g. a Calculator result) into the currently-open note as an
+ *  editable text box, with the same size/font as a pasted OCR clip (Look → Note
+ *  capture), centred on the page; then leave the Dashboard so the user sees it.
+ *  NOTE-only: a PDF/EPUB or no open file shows a hint instead. */
+export async function pasteText(text: string): Promise<boolean> {
+  try {
+    const path = unwrapR(await PluginCommAPI.getCurrentFilePath());
+    if (!path || !/\.note$/i.test(path)) {
+      ToastAndroid.show('Open a note first, then paste', ToastAndroid.LONG);
+      return false;
+    }
+    const pageSize = unwrapR(await PluginCommAPI.getPageDisplaySize()) || {width: 1404, height: 1872};
+    let cfg: any = null;
+    try {
+      cfg = await loadConfig();
+    } catch {
+      /* defaults */
+    }
+    if (!(await insertLockedText(text, pageSize, cfg, true))) {
+      ToastAndroid.show('Paste failed', ToastAndroid.SHORT);
+      return false;
+    }
+    await save();
+    ToastAndroid.show('✓ Pasted into note', ToastAndroid.SHORT);
+    leavePlugin();
+    return true;
+  } catch (e: any) {
+    ToastAndroid.show(`Paste error: ${e && e.message}`, ToastAndroid.SHORT);
+    return false;
   }
 }

@@ -17,6 +17,8 @@ import {readRecent} from './recent';
 import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildIndex, runSearch, warmSearch, IndexData, IndexEntry, KwEntry, TitleHit} from './searchIndex';
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
+import {MonthView} from './calendarView';
+import {Calculator, deviceDecimal} from './calculator';
 import {Clip, listClips, deleteClip, setClipDone, setClipKind, reanchorClip, setClipLabels, allClipLabels, updateClipSource} from './clips';
 import {pasteClip} from './paste';
 import {resolveClipTarget, pageIdAt} from './notepage';
@@ -115,6 +117,10 @@ export function ZoneView({
         return <TocZone zone={zone} theme={theme} ts={ts} nonce={nonce} />;
       case 'relay':
         return <RelayZone zone={zone} theme={theme} ts={ts} nonce={nonce} />;
+      case 'calendar':
+        return <CalendarZone zone={zone} theme={theme} ts={ts} nonce={nonce} />;
+      case 'calc':
+        return <CalcZone zone={zone} theme={theme} ts={ts} />;
       case 'spacer':
         return <View style={{height: blockHeightPx(zone)}} />;
     }
@@ -301,6 +307,43 @@ function ClockZone({zone, theme, ts}: {zone: Extract<Zone, {type: 'clock'}>; the
         weekNum={zone.weekNum ?? 'off'}
         extras={zone.extras}
       />
+    </ZoneFrame>
+  );
+}
+
+// ---- Calendar (month view; a tap opens the configured link) ---------------
+function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link']>) {
+  if (l.kind === 'app') launchApp(l.component);
+  else if (l.kind === 'folder') openFolder(l.path);
+  else openFile(l.path, l.kind === 'note-page' ? l.page : 0);
+}
+function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'calendar'}>; theme: Theme; ts: TScale; nonce?: number}) {
+  const link = zone.link;
+  return (
+    <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calendar')}>
+      <MonthView
+        weekStart={zone.weekStart ?? 'auto'}
+        weekNum={zone.weekNum ?? 'off'}
+        locale={zone.locale}
+        dayNames={zone.dayNames ?? 'letter'}
+        today={zone.today ?? 'fill'}
+        weekendGrey={zone.weekendGrey !== false}
+        otherMonths={zone.otherMonths !== false}
+        s={ts.s}
+        font={ts.font}
+        nonce={nonce}
+        onOpen={link ? () => openCalendarLink(link) : undefined}
+      />
+    </ZoneFrame>
+  );
+}
+
+// ---- Calculator (keypad; paste the result onto the open note) -------------
+function CalcZone({zone, theme, ts}: {zone: Extract<Zone, {type: 'calc'}>; theme: Theme; ts: TScale}) {
+  const decimal = zone.decimal === 'comma' ? ',' : zone.decimal === 'dot' ? '.' : deviceDecimal();
+  return (
+    <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calculator')}>
+      <Calculator theme={theme} s={ts.s} font={ts.font} decimal={decimal} />
     </ZoneFrame>
   );
 }

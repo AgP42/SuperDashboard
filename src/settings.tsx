@@ -50,6 +50,7 @@ import {isSdPath, SD_SYSTEM_DIR, sdRoots, StorageRoot, storageRoots} from './sto
 import {APP_BLOCK, CURATED_APPS} from './apps';
 import {Btn, fileGlyph as fileKindGlyph, ui} from './ui';
 import {ClockFace} from './clock';
+import {MonthView} from './calendarView';
 import {allClipLabels} from './clips';
 import {HELP} from './help';
 
@@ -429,7 +430,7 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
   );
 }
 
-const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay'];
+const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc'];
 
 /** Icon + name for a placed block in the canvas. */
 function blockLabel(z: Zone): string {
@@ -645,6 +646,8 @@ function ZoneContentEditor({
       )}
       {z.type === 'toc' && <TocEditor i={i} zone={z} update={update} />}
       {z.type === 'relay' && <RelayEditor i={i} zone={z} update={update} />}
+      {z.type === 'calendar' && <CalendarEditor i={i} zone={z} update={update} openModal={openModal} />}
+      {z.type === 'calc' && <CalcEditor i={i} zone={z} update={update} />}
       {showHeight && <HeightRow i={i} zone={z} update={update} vmode={vmode} />}
       {columns > 1 && (
         <View>
@@ -1494,6 +1497,8 @@ function newZone(type: Zone['type']): Zone {
   if (type === 'todo') return {type, title: 'To-do', folders: [], labels: [], display: 'list'};
   if (type === 'toc') return {type, title: 'Contents', indentByStyle: false, titleLevels: [1, 2, 3, 4]};
   if (type === 'relay') return {type, title: 'Relay tasks', groupBy: 'due', showDetail: false};
+  if (type === 'calendar') return {type, title: 'Calendar', weekStart: 'auto', weekNum: 'off', dayNames: 'letter', today: 'fill', weekendGrey: true, otherMonths: true};
+  if (type === 'calc') return {type, title: 'Calculator', decimal: 'auto'};
   return {type: 'apps', title: 'Apps', apps: []};
 }
 
@@ -1601,6 +1606,136 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
           extras={extras}
         />
       </View>
+    </View>
+  );
+}
+
+const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
+
+function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
+  const set = (k: string, v: any) => update(c => void ((c.zones[i] as any)[k] = v));
+  const link = zone.link;
+  const linkText = !link
+    ? 'Nothing (the calendar is just for reading)'
+    : link.kind === 'app'
+      ? `▦ ${link.label || link.component} (app)`
+      : `${link.kind === 'folder' ? '📁' : fileKindGlyph(link.path)} ${link.label || basename(link.path)}`;
+  return (
+    <View style={{flexDirection: 'row', alignItems: 'flex-start', flexWrap: 'wrap'}}>
+      <View style={{flex: 1, minWidth: 220}}>
+        <Text style={ui.subLabel}>Week starts on</Text>
+        <Seg
+          options={[
+            {v: 'auto', label: 'Auto (region)'},
+            {v: 'mon', label: 'Monday'},
+            {v: 'sun', label: 'Sunday'},
+            {v: 'sat', label: 'Saturday'},
+          ]}
+          value={zone.weekStart ?? 'auto'}
+          onChange={v => set('weekStart', v)}
+        />
+        <Text style={ui.subLabel}>Week numbers</Text>
+        <Seg
+          options={[{v: 'off', label: 'Off'}, {v: 'iso', label: 'ISO (Europe)'}, {v: 'us', label: 'US'}]}
+          value={zone.weekNum ?? 'off'}
+          onChange={v => set('weekNum', v)}
+        />
+        <Text style={ui.subLabel}>Day names</Text>
+        <Seg
+          options={[{v: 'letter', label: 'One letter'}, {v: 'short', label: 'Short name'}]}
+          value={zone.dayNames ?? 'letter'}
+          onChange={v => set('dayNames', v)}
+        />
+        <Text style={ui.subLabel}>Today</Text>
+        <Seg
+          options={[{v: 'fill', label: '● Filled'}, {v: 'ring', label: '○ Circle'}, {v: 'underline', label: 'Underlined'}]}
+          value={zone.today ?? 'fill'}
+          onChange={v => set('today', v)}
+        />
+        <Text style={ui.subLabel}>Weekends</Text>
+        <Seg
+          options={[{v: 'on', label: 'Grey'}, {v: 'off', label: 'Like other days'}]}
+          value={zone.weekendGrey === false ? 'off' : 'on'}
+          onChange={v => set('weekendGrey', v === 'on')}
+        />
+        <Text style={ui.subLabel}>Days of the previous / next month</Text>
+        <Seg
+          options={[{v: 'on', label: 'Show (grey)'}, {v: 'off', label: 'Hide'}]}
+          value={zone.otherMonths === false ? 'off' : 'on'}
+          onChange={v => set('otherMonths', v === 'on')}
+        />
+        <Text style={ui.subLabel}>Region format (month &amp; day names; "Auto" week start)</Text>
+        <View style={ui.row}>
+          {CLOCK_LOCALES.map(l => {
+            const on = (zone.locale ?? '') === l.v;
+            return (
+              <TouchableOpacity
+                key={l.v || 'sys'}
+                style={[ui.choice, {marginRight: 6, marginBottom: 6, paddingVertical: 6, paddingHorizontal: 10}, on && ui.choiceOn]}
+                onPress={() => set('locale', l.v || undefined)}>
+                <Text style={[ui.choiceText, {fontSize: 13}, on && ui.choiceTextOn]}>{l.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={ui.subLabel}>Tapping the calendar opens</Text>
+        <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>
+        <View style={ui.row}>
+          <Btn small label="📅 Calendar app" onPress={() => set('link', {kind: 'app', label: CALENDAR_APP.label, component: CALENDAR_APP.component})} />
+          <Btn
+            small
+            label="▦ Another app…"
+            onPress={() => openModal({kind: 'apps', onDone: as => as[0] && set('link', {kind: 'app', label: as[0].label, component: as[0].component})})}
+          />
+          <Btn
+            small
+            label="📄 A note / folder…"
+            onPress={() =>
+              openModal({
+                kind: 'shortcuts',
+                onDone: picks => {
+                  const p = picks[0];
+                  if (!p) return;
+                  set('link', p.kind === 'folder' ? {kind: 'folder', label: basename(p.path), path: p.path} : {kind: 'note-last', label: noteTitle(p.path), path: p.path});
+                },
+              })
+            }
+          />
+          {link && <Btn small label="✕ Nothing" onPress={() => update(c => void delete (c.zones[i] as any).link)} />}
+        </View>
+      </View>
+      <View style={[ui.clockPreview, {minWidth: 260}]}>
+        <Text style={[ui.subLabel, {marginTop: 0}]}>Preview</Text>
+        <View style={{width: 250}}>
+          <MonthView
+            weekStart={zone.weekStart ?? 'auto'}
+            weekNum={zone.weekNum ?? 'off'}
+            locale={zone.locale}
+            dayNames={zone.dayNames ?? 'letter'}
+            today={zone.today ?? 'fill'}
+            weekendGrey={zone.weekendGrey !== false}
+            otherMonths={zone.otherMonths !== false}
+            s={0.85}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function CalcEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'calc'}>; update: UP}) {
+  return (
+    <View>
+      <Text style={ui.subLabel}>Decimal separator</Text>
+      <Seg
+        options={[{v: 'auto', label: 'Auto (region)'}, {v: 'comma', label: 'Comma 3,5'}, {v: 'dot', label: 'Dot 3.5'}]}
+        value={zone.decimal ?? 'auto'}
+        onChange={v => update(c => void ((c.zones[i] as any).decimal = v))}
+      />
+      <Text style={ui.subLabel}>
+        “→” pastes the result, or the whole calculation with its result, as a text box on the note open behind the dashboard. Its size and font are the
+        ones set for pasted text in Look → Note capture.
+      </Text>
     </View>
   );
 }

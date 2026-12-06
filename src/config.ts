@@ -8,6 +8,7 @@
 import {NativeModules} from 'react-native';
 
 import {AppItem} from './apps';
+import type {WeekNum} from './dates';
 import {setPerfEnabled} from './perf';
 
 const {DashboardNative} = NativeModules;
@@ -45,9 +46,13 @@ export type LineMode = 'off' | 'image' | 'text';
 /** Clock block display style. */
 export type ClockStyle = 'large' | 'compact' | 'weekday' | 'jumbo' | 'mono' | 'stamp';
 
-/** Week-number convention. iso = ISO-8601 (Mon start, wk1 has first Thursday);
- *  us = week 1 contains Jan 1, Sunday start. */
-export type WeekNum = 'off' | 'iso' | 'us';
+export type {WeekNum};
+
+/** Calendar block: first day of the week ('auto' = from the block's region, else the device's). */
+export type WeekStart = 'auto' | 'mon' | 'sun' | 'sat';
+
+/** What tapping the Calendar block opens: nothing, an app, or a note/folder (a shortcut). */
+export type CalendarLink = ShortcutItem | {kind: 'app'; label: string; component: string};
 
 /** An extra clock face: a label + a whole/half-hour offset from the device's
  *  local time (the user dials it in with +/- buttons). */
@@ -94,6 +99,8 @@ export const ZONE_ICONS: Record<string, string> = {
   todo: '☑',
   toc: '≣',
   relay: '⇄',
+  calendar: '📅',
+  calc: '🧮',
   spacer: '▢',
 };
 
@@ -114,6 +121,8 @@ export const ZONE_LABELS: Record<string, string> = {
   todo: 'To-do',
   toc: 'Contents',
   relay: 'Relay tasks',
+  calendar: 'Calendar',
+  calc: 'Calculator',
   spacer: 'Empty',
 };
 
@@ -157,6 +166,30 @@ export type Zone = ZoneCommon &
     | {type: 'todo'; title?: string; folders?: string[]; labels?: string[]; display?: 'grid' | 'list'; sort?: ClipSort; size?: 'S' | 'M' | 'L'; textMode?: ClipTextMode}
     | {type: 'toc'; title?: string; indentByStyle?: boolean; titleLevels?: number[]}
     | {type: 'relay'; title?: string; groupBy?: 'due' | 'list'; showDetail?: boolean}
+    | {
+        type: 'calendar';
+        title?: string;
+        weekStart?: WeekStart;
+        weekNum?: WeekNum;
+        /** BCP-47 region for month/day names ('' / undefined = device). */
+        locale?: string;
+        /** Weekday headers: one letter (L M M J…) or the short name (Lun Mar…). */
+        dayNames?: 'letter' | 'short';
+        /** How today is marked. */
+        today?: 'fill' | 'ring' | 'underline';
+        /** Grey the weekend days (Sat + Sun). */
+        weekendGrey?: boolean;
+        /** Show the neighbouring months' days in grey (else blank). */
+        otherMonths?: boolean;
+        /** Opened when the calendar is tapped; absent = tapping does nothing. */
+        link?: CalendarLink;
+      }
+    | {
+        type: 'calc';
+        title?: string;
+        /** Decimal separator: 'auto' follows the device region. */
+        decimal?: 'auto' | 'comma' | 'dot';
+      }
     | {type: 'spacer'; title?: string}
   );
 
@@ -390,7 +423,7 @@ function normalize(raw: any): DashboardConfig {
 }
 
 function isZone(z: any): z is Zone {
-  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'spacer'].includes(z.type);
+  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'spacer'].includes(z.type);
 }
 
 /** Guarantee a zone's required arrays/fields exist so a hand-edited config
@@ -452,6 +485,30 @@ function normalizeZone(z: any): Zone {
     }
     case 'relay':
       return {...z, groupBy: z.groupBy === 'list' ? 'list' : 'due', showDetail: !!z.showDetail};
+    case 'calendar': {
+      // A link is kept only when it is one of the shapes the block can open.
+      const l = z.link;
+      const okLink =
+        l &&
+        typeof l === 'object' &&
+        ((l.kind === 'app' && typeof l.component === 'string' && l.component) ||
+          ((l.kind === 'folder' || l.kind === 'note-last' || l.kind === 'note-page') && typeof l.path === 'string' && l.path));
+      const out: any = {
+        ...z,
+        weekStart: ['auto', 'mon', 'sun', 'sat'].includes(z.weekStart) ? z.weekStart : 'auto',
+        weekNum: ['iso', 'us'].includes(z.weekNum) ? z.weekNum : 'off',
+        dayNames: z.dayNames === 'short' ? 'short' : 'letter',
+        today: ['fill', 'ring', 'underline'].includes(z.today) ? z.today : 'fill',
+        weekendGrey: z.weekendGrey !== false, // default on
+        otherMonths: z.otherMonths !== false, // default on
+      };
+      if (okLink) out.link = {...l, label: typeof l.label === 'string' ? l.label : ''};
+      else delete out.link;
+      if (out.link?.kind === 'note-page' && typeof out.link.page !== 'number') out.link.kind = 'note-last';
+      return out;
+    }
+    case 'calc':
+      return {...z, decimal: ['comma', 'dot'].includes(z.decimal) ? z.decimal : 'auto'};
     case 'spacer':
       return {...z}; // empty block; height comes from `h` (set in normalize)
     default:

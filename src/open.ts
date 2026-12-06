@@ -13,7 +13,7 @@
  * device where openFile is absent or refuses.
  */
 import {NativeModules} from 'react-native';
-import {NativeUIUtils, PluginFileAPI} from 'sn-plugin-lib';
+import {NativeUIUtils, PluginCommAPI, PluginFileAPI} from 'sn-plugin-lib';
 
 import {leavePlugin} from './bubble';
 
@@ -46,14 +46,57 @@ function toZeroBasedPage(page: number): number {
   return page && page > 0 ? page - 1 : -1;
 }
 
+/** A plugin call that may never answer: reject after `ms` so the caller can fall back. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timed out')), ms);
+    Promise.resolve(p).then(
+      v => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      e => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 /** Try the SDK opener with an ALREADY-RESOLVED page (firmware page space, -1 =
  *  keep last-viewed). Returns true only if the file was actually opened.
- *  Absent method / thrown error / {success:false} → false so we fall back. */
+ *  Absent method / thrown error / {success:false} / no answer → false so we fall back.
+ *
+ *  Two cases found and fixed by SuperHubOne 1.2.2 (weedwhitesandwine/SuperHubOne,
+ *  MIT), ported here:
+ *  - The SDK opener goes through the Notes or Document app under the plugin. With
+ *    neither open (dashboard raised over the home screen, Settings or another app)
+ *    its call never answers and nothing opens: then use the intents instead.
+ *  - The file already open underneath keeps its own page when opened again: jump
+ *    to the page first, then open it anyway (it may be behind another app, and only
+ *    opening brings it to the front, on the page just jumped to). */
 async function openViaSdk(path: string, sdkPage: number): Promise<boolean> {
   const fn = (PluginFileAPI as any)?.openFile;
   if (typeof fn !== 'function') return false;
+  let curPath: string | null = null;
   try {
-    const res: any = await PluginFileAPI.openFile(path, sdkPage);
+    const cur: any = await withTimeout(PluginCommAPI.getCurrentFilePath(), 2000);
+    curPath = typeof cur === 'string' ? cur : cur?.success ? cur.result : null;
+  } catch {
+    curPath = null;
+  }
+  if (!curPath) return false;
+  if (curPath === path) {
+    try {
+      if (sdkPage >= 0) await withTimeout(PluginCommAPI.jumpToPage(sdkPage), 2000);
+    } catch {}
+    try {
+      await withTimeout(PluginFileAPI.openFile(path, -1), 3000);
+    } catch {}
+    return true;
+  }
+  try {
+    const res: any = await withTimeout(PluginFileAPI.openFile(path, sdkPage), 3000);
     if (res === true) return true;
     if (res && typeof res === 'object') {
       if (res.success === false) return false;

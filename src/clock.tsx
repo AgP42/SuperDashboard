@@ -8,6 +8,7 @@ import {Text, View} from 'react-native';
 
 import {ClockExtra, ClockStyle, WeekNum} from './config';
 import {DIGITAL_FONT} from './fonts/dseg7';
+import {isoWeek, usWeek} from './dates';
 
 /** Format time/date in the given locale (BCP-47, '' = device default), with a
  *  plain-English fallback if Intl is unavailable. */
@@ -40,25 +41,6 @@ export function fmtClock(d: Date, hour24: boolean, locale?: string): {time: stri
 /** Just the HH:MM (no seconds) for the given date. */
 function fmtTime(d: Date, hour24: boolean, locale?: string): string {
   return fmtClock(d, hour24, locale).time;
-}
-
-/** ISO-8601 week number: weeks start Monday; week 1 is the week with the year's
- *  first Thursday (equivalently, the week containing Jan 4). */
-function isoWeek(d: Date): number {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const dayNum = (t.getUTCDay() + 6) % 7; // Mon=0 … Sun=6
-  t.setUTCDate(t.getUTCDate() - dayNum + 3); // move to this week's Thursday
-  const firstThu = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
-  const fdn = (firstThu.getUTCDay() + 6) % 7;
-  firstThu.setUTCDate(firstThu.getUTCDate() - fdn + 3);
-  return 1 + Math.round((t.getTime() - firstThu.getTime()) / (7 * 86400000));
-}
-
-/** "US" week number: week 1 contains Jan 1, weeks start Sunday. */
-function usWeek(d: Date): number {
-  const start = new Date(d.getFullYear(), 0, 1);
-  const days = Math.floor((d.getTime() - start.getTime()) / 86400000) + start.getDay();
-  return Math.floor(days / 7) + 1;
 }
 
 function weekLabel(d: Date, mode: WeekNum): string {

@@ -27,12 +27,19 @@ and font you like. It runs **fully on-device and offline**: no account, no netwo
   thumbnails you can paste back as native ink or editable text.
 - **To-do**: tasks captured the same way; a note task gets a tick-box you check from the dashboard or by
   hand, a PDF / EPUB task is dashboard-only.
-- **Relay tasks** (beta): your Supernote to-dos, exported by the [Relay](https://relay.kioku.uk/) Mac app,
+- **Relay tasks**: your Supernote to-dos, exported by the [Relay](https://relay.kioku.uk/) Mac app,
   grouped by due date or list (each group folds); tap one made from a note to open that note on its
   page. Made together with Relay's author, [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/);
   get Relay at **[relay.kioku.uk](https://relay.kioku.uk/)**. The plugin only reads the file Relay syncs,
   so it stays offline.
+- **Calendar**: this month, with week numbers and Monday/Sunday start; tap it to open the Calendar app,
+  a note or a folder.
+- **Calculator**: a keypad with √ and powers; paste the result (or the whole calculation) onto your note.
 - **Empty**: a spacer to line columns up (preset or exact px height).
+
+| New in 2.4: Calendar | New in 2.4: Calculator |
+|---|---|
+| ![Calendar block](docs/img/mod-calendar.png) | ![Calculator block](docs/img/mod-calc.png) |
 
 Blocks arrange in 1 / 2 / 3 columns (masonry or fixed height), collapse to their title, and each has an
 **ⓘ** help button in Settings. The **[User Guide](USER_GUIDE.md)** explains how every module works and
@@ -69,6 +76,14 @@ and stops if native compilation or packaging fails. Use `-BuildVariant Debug` on
 do not deploy a debug build for regular use. The internal `app.npk` is loaded by PluginHost, not
 installed as a standalone APK. USB-copy the `.snplg` into `MyStyle`, then use the device's plugin
 installer; copying alone does not activate the plugin.
+
+## Thanks
+
+- **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)**, a home screen for Supernote
+  built from SuperDashboard: SuperDashboard 2.4.2 takes two of its fixes for opening files (opening a
+  file with no note open behind the dashboard, and opening the note you're already in on another page).
+- **[Relay](https://relay.kioku.uk/)** by [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/),
+  for the Relay tasks block, made together.
 
 ## Support
 
