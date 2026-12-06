@@ -10,6 +10,13 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.4.3 — 2026-12-06
+
+### Improved
+- New thank-you note to Ko-fi supporters at the bottom of the settings.
+
+---
+
 ## v2.4.2 — 2026-12-06
 
 ### New

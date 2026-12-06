@@ -141,9 +141,10 @@ export function SettingsScreen(): React.JSX.Element {
       <View style={ui.kofiRow}>
         <View style={{flex: 1}}>
           <Text style={ui.kofiText}>
-            SuperDashboard is a personal project built by a Supernote user, for Supernote users. I built
-            it with love, time, skills and expensive (AI) tokens ;-) If it saves you a few taps
-            every day, please consider a small contribution:
+            SuperDashboard is made by a Supernote user, on evenings and weekends, with expensive
+            Claude tokens. A big thank you to those who have already supported my work on Ko-fi: it
+            keeps me motivated to maintain it and keep adding new features. If you use it every day,
+            please consider a small donation:
           </Text>
           <Text selectable style={ui.kofiLink}>
             https://ko-fi.com/agp42

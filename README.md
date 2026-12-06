@@ -6,6 +6,10 @@ it (or open it from the plugin's toolbar button). You compose the dashboard your
 in 1, 2 or 3 columns (any block can also span the full width, on top or at the bottom), in the design
 and font you like. It runs **fully on-device and offline**: no account, no network.
 
+SuperDashboard has a sibling: **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)** by
+weedwhitesandwine, a lighter take built from this code, with ideas that come back here (2.4.2 includes
+two of its fixes). Go check it out!
+
 ![The dashboard](docs/img/dashboard-hero2.png)
 
 📖 **[User Guide](USER_GUIDE.md)** (full walkthrough: install, configuration, every module, tips) ·
@@ -87,5 +91,7 @@ installer; copying alone does not activate the plugin.
 
 ## Support
 
-SuperDashboard is a personal project built by a Supernote user, for Supernote users. If it saves you a
-few taps every day, a small contribution is appreciated: https://ko-fi.com/agp42
+SuperDashboard is made by a Supernote user, on evenings and weekends, with expensive Claude tokens. A big
+thank you to those who have already supported my work on Ko-fi: it keeps me motivated to maintain it and
+keep adding new features. If you use it every day, please consider a small donation:
+https://ko-fi.com/agp42

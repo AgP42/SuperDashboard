@@ -537,5 +537,7 @@ your files or change your cloud settings.
 
 ### Supporting the project
 
-SuperDashboard is a personal project built by a Supernote user, for Supernote users. If it saves you a
-few taps every day, a small contribution is appreciated: https://ko-fi.com/agp42
+SuperDashboard is made by a Supernote user, on evenings and weekends, with expensive Claude tokens. A big
+thank you to those who have already supported my work on Ko-fi: it keeps me motivated to maintain it and
+keep adding new features. If you use it every day, please consider a small donation:
+https://ko-fi.com/agp42
