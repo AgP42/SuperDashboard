@@ -5,7 +5,7 @@
 SuperDashboard adds a floating **house bubble** (and a toolbar button) to your Supernote. One tap opens
 a **dashboard you compose yourself** from **modules**: shortcuts, a file browser, search (names,
 keywords and note headings), a Contents outline of the note you're in, recent files, stars, keywords, a
-clock, device status, app launchers, and Note Clips and To-dos (captured from notes, and from PDFs /
+clock, a calendar, a calculator, device status, app launchers, and Note Clips and To-dos (captured from notes, and from PDFs /
 EPUBs), plus your Supernote to-dos when you use the Relay app. Lay them out in 1, 2 or 3 columns, in
 the design and font you like. It runs **fully on-device and offline**: no account, no network.
 
@@ -13,7 +13,7 @@ the design and font you like. It runs **fully on-device and offline**: no accoun
 |---|---|
 | ![A source note page](docs/img/note-source.png) | ![The dashboard](docs/img/dashboard-hero2.png) |
 
-### Works with Relay (beta)
+### Works with Relay
 
 **[Relay](https://relay.kioku.uk/)** is a separate Mac app, made by u/stuffimadeuk, that syncs your
 **Supernote to-dos** (the system To-do app) with Apple Reminders, Todoist, Things, Google Tasks,
@@ -24,7 +24,7 @@ a tap to open the note a task came from.
 
 SuperDashboard stays **offline**: it only reads that file and never talks to Relay or the cloud. Relay
 is a paid app with a free trial, sold and supported by its author: see
-**[relay.kioku.uk](https://relay.kioku.uk/)**. Setting up the block: [4.13 Relay tasks](#413--relay-tasks-beta).
+**[relay.kioku.uk](https://relay.kioku.uk/)**. Setting up the block: [4.13 Relay tasks](#413--relay-tasks).
 
 ![The Relay tasks block, grouped by list](docs/img/mod-relay-open.png)
 
@@ -346,7 +346,7 @@ don't count against the 200-clip cap; deleting one removes only its "#N" from th
 |---|---|
 | ![To-do mark](docs/img/note-marks.png) | ![To-do checked](docs/img/note-todo-checked.png) |
 
-### 4.13 ⇄ Relay tasks (beta)
+### 4.13 ⇄ Relay tasks
 
 **What it does:** shows your **Supernote to-dos** (the system To-do app's tasks) on the dashboard. A
 plugin can't read those tasks itself, so this module works together with
@@ -378,7 +378,43 @@ collaboration:
 
 ![About This Plugin, with the Relay paragraph](docs/img/relay-about.png)
 
-### 4.14 ▭ Empty
+### 4.14 📅 Calendar
+
+**What it does:** this month at a glance: today marked, weekends greyed, optional week numbers. **◀ ▶**
+browse the months; tap the month name to come back to today. The calendar always shows 6 weeks, so the
+block keeps the same height every month.
+**How to configure:**
+- **Week starts on** Auto (from the region), Monday, Sunday or Saturday.
+- **Week numbers** Off / ISO (Europe) / US. ISO numbers stay right even with a Sunday start.
+- **Day names** one letter or short name; **Today** filled, circle or underlined; **Weekends** grey or
+  not; **Days of the previous / next month** shown in grey or hidden.
+- **Region format** sets the month and day names (and the "Auto" week start).
+- **Tapping the calendar opens**: the Supernote **Calendar app**, **another app**, **a note or a
+  folder** (for a planner or journal), or nothing.
+
+| The Calendar block | Its configuration |
+|---|---|
+| ![Calendar module](docs/img/mod-calendar.png) | ![Calendar config](docs/img/calendar-config.png) |
+
+### 4.15 🧮 Calculator
+
+**What it does:** a simple calculator whose result you can paste onto your note.
+**How to use it:** keys **+ − × ÷**, **( )**, **√** (square root: `√9`, `√(2+7)`), **^** (power: `2^3`),
+**%**, **⌫** and **C**. **=** shows the result; an operator then goes on from it, a digit starts a new
+calculation. Tap a line of the history (the last 5) to bring it back.
+**Paste onto the note:** open the dashboard over a note, then **→ 42** pastes the result, or
+**→ 12 × 3,5 = 42** the whole calculation, as an editable text box in the middle of the page (move it
+with the lasso). It uses the size and font set for pasted text in **Look → Note capture**. Notes only,
+not PDFs.
+**How to configure:** **Decimal separator** Auto (from the region), comma or dot.
+**Good to know:** percent works like a pocket calculator: `100 + 10%` = 110, `200 × 10%` = 20.
+`−2^2` = −4 and `2^3^2` = 512, as on scientific calculators. `2√9` and `2(3+1)` multiply.
+
+| The Calculator block | Its configuration |
+|---|---|
+| ![Calculator module](docs/img/mod-calc.png) | ![Calculator config](docs/img/calc-config.png) |
+
+### 4.16 ▭ Empty
 
 **What it does:** a blank block that reserves vertical space, pushes the blocks below it down, and
 lines the columns up with one another.
@@ -501,5 +537,7 @@ your files or change your cloud settings.
 
 ### Supporting the project
 
-SuperDashboard is a personal project built by a Supernote user, for Supernote users. If it saves you a
-few taps every day, a small contribution is appreciated: https://ko-fi.com/agp42
+SuperDashboard is made by a Supernote user, on evenings and weekends, with expensive Claude tokens. A big
+thank you to those who have already supported my work on Ko-fi: it keeps me motivated to maintain it and
+keep adding new features. If you use it every day, please consider a small donation:
+https://ko-fi.com/agp42

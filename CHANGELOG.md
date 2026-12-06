@@ -10,6 +10,37 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.4.3 — 2026-12-06
+
+### Improved
+- New thank-you note to Ko-fi supporters at the bottom of the settings.
+
+---
+
+## v2.4.2 — 2026-12-06
+
+### New
+- **Calendar block.** This month at a glance: today marked, weekends greyed, optional week numbers
+  (ISO or US), week starting on Monday, Sunday or Saturday (or automatically from the region), day
+  names as one letter or short name. **◀ ▶** browse the months; tap the month name to come back to
+  today. Choose what a tap on the calendar opens: the Supernote Calendar app, another app, a note or a
+  folder, or nothing.
+- **Calculator block.** A keypad with + − × ÷, parentheses, **√** (square root) and **^** (power), %,
+  and a short history. **→ 42** pastes the result onto the note open behind the dashboard, and
+  **→ 12 × 3,5 = 42** pastes the whole calculation, as an editable text box. Decimal comma or dot.
+
+### Improved
+- **The bubble remembers where you put it**, even after restarting the Supernote.
+- **Relay tasks is no longer beta.**
+
+### Fixed
+- **Opening a file with no note open behind the dashboard** (opened over the home screen, Settings or
+  another app) could do nothing at all: it now opens another way. Opening the note you are already in,
+  on another page, now goes to that page. Both fixes come from
+  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) 1.2.2, thanks!
+
+---
+
 ## v2.3.4 — 2026-11-23
 
 ### Fixed

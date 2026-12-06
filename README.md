@@ -6,6 +6,10 @@ it (or open it from the plugin's toolbar button). You compose the dashboard your
 in 1, 2 or 3 columns (any block can also span the full width, on top or at the bottom), in the design
 and font you like. It runs **fully on-device and offline**: no account, no network.
 
+SuperDashboard has a sibling: **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)** by
+weedwhitesandwine, a lighter take built from this code, with ideas that come back here (2.4.2 includes
+two of its fixes). Go check it out!
+
 ![The dashboard](docs/img/dashboard-hero2.png)
 
 📖 **[User Guide](USER_GUIDE.md)** (full walkthrough: install, configuration, every module, tips) ·
@@ -27,12 +31,19 @@ and font you like. It runs **fully on-device and offline**: no account, no netwo
   thumbnails you can paste back as native ink or editable text.
 - **To-do**: tasks captured the same way; a note task gets a tick-box you check from the dashboard or by
   hand, a PDF / EPUB task is dashboard-only.
-- **Relay tasks** (beta): your Supernote to-dos, exported by the [Relay](https://relay.kioku.uk/) Mac app,
+- **Relay tasks**: your Supernote to-dos, exported by the [Relay](https://relay.kioku.uk/) Mac app,
   grouped by due date or list (each group folds); tap one made from a note to open that note on its
   page. Made together with Relay's author, [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/);
   get Relay at **[relay.kioku.uk](https://relay.kioku.uk/)**. The plugin only reads the file Relay syncs,
   so it stays offline.
+- **Calendar**: this month, with week numbers and Monday/Sunday start; tap it to open the Calendar app,
+  a note or a folder.
+- **Calculator**: a keypad with √ and powers; paste the result (or the whole calculation) onto your note.
 - **Empty**: a spacer to line columns up (preset or exact px height).
+
+| New in 2.4: Calendar | New in 2.4: Calculator |
+|---|---|
+| ![Calendar block](docs/img/mod-calendar.png) | ![Calculator block](docs/img/mod-calc.png) |
 
 Blocks arrange in 1 / 2 / 3 columns (masonry or fixed height), collapse to their title, and each has an
 **ⓘ** help button in Settings. The **[User Guide](USER_GUIDE.md)** explains how every module works and
@@ -70,7 +81,17 @@ do not deploy a debug build for regular use. The internal `app.npk` is loaded by
 installed as a standalone APK. USB-copy the `.snplg` into `MyStyle`, then use the device's plugin
 installer; copying alone does not activate the plugin.
 
+## Thanks
+
+- **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)**, a home screen for Supernote
+  built from SuperDashboard: SuperDashboard 2.4.2 takes two of its fixes for opening files (opening a
+  file with no note open behind the dashboard, and opening the note you're already in on another page).
+- **[Relay](https://relay.kioku.uk/)** by [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/),
+  for the Relay tasks block, made together.
+
 ## Support
 
-SuperDashboard is a personal project built by a Supernote user, for Supernote users. If it saves you a
-few taps every day, a small contribution is appreciated: https://ko-fi.com/agp42
+SuperDashboard is made by a Supernote user, on evenings and weekends, with expensive Claude tokens. A big
+thank you to those who have already supported my work on Ko-fi: it keeps me motivated to maintain it and
+keep adding new features. If you use it every day, please consider a small donation:
+https://ko-fi.com/agp42

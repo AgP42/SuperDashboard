@@ -30,7 +30,7 @@ export const HELP: Record<string, HelpEntry> = {
     good: 'Grammar under the box: "phrase", =exact, a|b, !exclude, f:folder, kw:, title:, star:, type:note|pdf|doc|folder, approx:. "↻ Update heading index" only re-reads what changed (seconds); "⟲ Re-index all" re-reads everything (slow; use it if a heading looks wrong).',
   },
   relay: {
-    title: 'Relay tasks (beta)',
+    title: 'Relay tasks',
     what: 'Your Supernote to-dos, as exported by the Relay app (macOS, by u/stuffimadeuk); tap a task made from a note to open that note on its page.',
     how: 'Group open tasks by: Due date (Overdue, Today, Tomorrow, Next 7 days, Later, No date) or List. Task notes: Hide / Show. Open / Done tabs; tap a group’s header to fold / unfold it (remembered); ↻ re-reads the file.',
     good: 'Read-only and offline: the plugin only reads MyStyle/Plugins/Relay/relay-tasks.json, which Relay delivers through Supernote Cloud sync (tick MyStyle in the sync folders). The header line says how old the export is; if the file is briefly missing during a sync, the last good copy is shown.',
@@ -86,6 +86,18 @@ export const HELP: Record<string, HelpEntry> = {
     what: 'Tasks you lassoed with "Dashboard To-do"; each is marked on the note with a tick-box and a #N tag.',
     how: 'Open / Done tabs, "↻ Check notes" (pull a hand-drawn check from the open note) and "Clear done". Layout, Thumbnail size, Sort, Display and the folder / label filters work like Clips.',
     good: 'Tick in the dashboard to draw the check on the note; or tick it by hand on the note and it shows as done here after "↻ Check notes". Un-checking is done from the dashboard. You can also move a marked to-do around, even to another page or note: the plugin finds it again by its #N tag.',
+  },
+  calendar: {
+    title: 'Calendar',
+    what: 'This month at a glance: today marked, weekends greyed, optional week numbers. ◀ ▶ browse the months; tap the month name to come back to today.',
+    how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. "Tapping the calendar opens": the Supernote Calendar app, another app, a note or a folder, or nothing.',
+    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start.',
+  },
+  calc: {
+    title: 'Calculator',
+    what: 'A simple calculator whose result you can paste onto your note.',
+    how: 'Keys: + − × ÷, ( ), √ (square root: √9, √(2+7)), ^ (power: 2^3), % and ⌫ / C. "=" shows the result; an operator then goes on from it, a digit starts a new calculation. Tap a line of the history to bring it back. "→ 42" pastes the result, "→ 12 × 3,5 = 42" the whole calculation, as a text box on the note open behind the dashboard. Decimal separator: Auto, comma or dot.',
+    good: 'Percent works like a pocket calculator: 100 + 10% = 110, 200 × 10% = 20. −2^2 = −4 and 2^3^2 = 512, as on scientific calculators. The pasted text uses the size and font of Look → Note capture. Paste only works on a note (not a PDF).',
   },
   spacer: {
     title: 'Empty',
