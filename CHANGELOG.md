@@ -10,6 +10,30 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.4.6 — 2026-12-07
+
+### Improved
+- **Much lighter on the battery.** Opening the dashboard used to re-read every folder of the device
+  three or four times over (once for Stars and Keywords, once for Search, once for note headings,
+  once for Recent), and some of that work kept running after the dashboard was closed. Now every
+  folder is read once and shared by all blocks for a few minutes: opening the dashboard again soon
+  after costs almost nothing. **↻** on a block, or **↻ Refresh all**, still re-reads everything.
+- **A collapsed block does nothing.** It no longer scans, indexes or reads anything in the
+  background (Stars, Keywords, Search, Recent, Contents, Files, Device, Clock…), and is left out of
+  **↻ Refresh all**. Expand it and it loads at once. Clips, To-do and Relay still show their count in
+  the header. The note headings are only kept up to date when an expanded Contents block, or an
+  expanded Search block with headings, needs them.
+- The background reading of note headings now stops as soon as you close the dashboard, and resumes
+  where it left off at the next open.
+- Adding a clip with handwriting recognition no longer triggers a full refresh of every block in the
+  background: only the clip lists update.
+- The Search block refreshes its file list every 15 minutes (was 5); **↻** on the block updates it
+  at once.
+- **Debug log:** new `[power]` lines (battery, time the device stayed awake, processor time used),
+  written when the dashboard opens and closes, to help investigate battery reports.
+
+---
+
 ## v2.4.3 — 2026-12-06
 
 ### Improved

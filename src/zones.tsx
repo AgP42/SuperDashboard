@@ -12,7 +12,8 @@ import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
 import {readNoteToc, cachedToc, TocEntry} from './notetoc';
 import {loadRelay, RelayState, RelayTask, dueBucket, dueLabel, ageLabel, BUCKET_LABELS, DueBucket} from './relay';
-import {scanStars, scanKeywords, flushCurrentNote, noteTitle, parentFolder, recentModifiedFiles, KeywordHit} from './scanner';
+import {invalidateDirs, parentDir} from './dirlist';
+import {scanStars, scanKeywords, flushCurrentNote, forgetListings, noteTitle, parentFolder, recentModifiedFiles, KeywordHit} from './scanner';
 import {readRecent} from './recent';
 import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildIndex, runSearch, warmSearch, IndexData, IndexEntry, KwEntry, TitleHit} from './searchIndex';
 import {plog, timed} from './perf';
@@ -66,6 +67,38 @@ export interface Siblings {
   keywords: boolean;
 }
 
+const KEEP_MOUNTED_COLLAPSED = new Set<Zone['type']>(['clips', 'todo', 'relay', 'spacer']);
+const DEFAULT_TITLES: Partial<Record<Zone['type'], string>> = {
+  shortcuts: 'Shortcuts',
+  stars: 'Stars',
+  keywords: 'Keywords',
+  apps: 'Apps',
+  recent: 'Recent',
+  clock: 'Clock',
+  search: 'Search',
+  status: 'Device',
+  nav: 'Files',
+  toc: 'Contents',
+  calendar: 'Calendar',
+  calc: 'Calculator',
+};
+function collapsedTitle(zone: Zone): string {
+  return zoneTitle(zone.title, DEFAULT_TITLES[zone.type] ?? '');
+}
+/** Stars/Keywords keep their "last scanned" stamp from the in-memory scan cache
+ *  (no scan: reading the stamp is free). */
+function collapsedMeta(zone: Zone): string | undefined {
+  if (zone.type === 'stars') {
+    const c = getStars(zone.folders ?? [], zone.lineMode ?? 'off');
+    return c?.at ? formatScanTime(c.at) : undefined;
+  }
+  if (zone.type === 'keywords') {
+    const c = getKeywords(zone.folders ?? []);
+    return c?.at ? formatScanTime(c.at) : undefined;
+  }
+  return undefined;
+}
+
 export function ZoneView({
   zone,
   scan,
@@ -89,7 +122,15 @@ export function ZoneView({
   showIcons?: boolean;
   columns?: number;
 }) {
-  const inner = (() => {
+  // Battery: a collapsed block shows only its header, so it isn't mounted at all
+  // (no scan, no index, no walk, no timer, no "Refresh all"). Expanding it mounts
+  // it, which loads its data like an open. Kept mounted: the blocks whose header
+  // shows a count read from one small file (Clips, To-do, Relay).
+  const inner = zone.collapsed && !KEEP_MOUNTED_COLLAPSED.has(zone.type) ? (
+    <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={collapsedTitle(zone)} meta={collapsedMeta(zone)}>
+      {null}
+    </ZoneFrame>
+  ) : (() => {
     switch (zone.type) {
       case 'shortcuts':
         return <ShortcutsZone zone={zone} theme={theme} ts={ts} />;
@@ -176,6 +217,7 @@ function SearchZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'searc
   const total = res.folders.length + res.notes.length + res.pdfs.length + res.docs.length + res.keywords.length + res.titles.length;
 
   const rebuild = async () => {
+    forgetListings(); // the ↻ means "re-read the device now"
     setBusy(true);
     try {
       const [i, k, st, t] = await Promise.all([buildIndex(), loadKeywords(), loadStarredFiles(), withTitles ? loadTitles() : Promise.resolve([])]);
@@ -463,8 +505,10 @@ function ClipsZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type
   useEffect(() => {
     reload();
     const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', reload);
+    const sub2 = DeviceEventEmitter.addListener('dashboard_clips_changed', reload);
     return () => {
       sub.remove();
+      sub2.remove();
       if (repaintTimer.current) clearTimeout(repaintTimer.current);
     };
   }, [nonce]);
@@ -651,8 +695,10 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
       reload();
       syncFromNotes(); // "Refresh all" includes the to-do note→dashboard pull
     });
+    const sub2 = DeviceEventEmitter.addListener('dashboard_clips_changed', reload);
     return () => {
       sub.remove();
+      sub2.remove();
       if (repaintTimer.current) clearTimeout(repaintTimer.current);
     };
   }, [nonce]);
@@ -1522,7 +1568,10 @@ function useZoneScan(
   // flushes the open note so its current-page edits are scanned. Auto-scan on
   // open never flushes (flushing there foregrounded the editor: the reverted
   // v0.20.2 regression).
-  const refresh = async (manual = false) => {
+  // `forget`: this block's own ↻ re-lists the device; "Refresh all" already did
+  // it once for every block (App.tsx), so it passes false (no double walk).
+  const refresh = async (manual = false, forget = manual) => {
+    if (forget) forgetListings();
     setBusy(true);
     setProgress('scan…');
     // Errors are swallowed inside the scanners; timed() only measures here.
@@ -1534,7 +1583,7 @@ function useZoneScan(
   useEffect(() => {
     const auto = shouldAutoScan(cachedAt, scan.autoRefreshHours, scan.autoOnOpen);
     if (!busy && auto) refresh(false);
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => refresh(true));
+    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => refresh(true, false));
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce]);
@@ -1566,6 +1615,7 @@ function StarsZone({zone, scan, theme, ts, sib, nonce}: {zone: Extract<Zone, {ty
     if (!ok) return;
     if (await deleteStarByIndex(file, page - 1, index)) {
       setProgress('deleting…');
+      invalidateDirs([parentDir(file)]); // fresh mtime, past the shared listing cache
       await refresh(); // the note's mtime changed → it re-scans, star gone
     } else {
       NativeUIUtils.showRattaDialog('Could not delete the star; is the note open elsewhere?', '', 'OK', false).catch(() => {});

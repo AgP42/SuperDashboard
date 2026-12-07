@@ -11,6 +11,7 @@ import {LineMode} from './config';
 import {cacheDir, LEGACY_CACHE_DIR} from './paths';
 import {SD_SYSTEM_DIR, sdRoots} from './storage';
 import {plog, SLOW_MS, timedSync} from './perf';
+import {invalidateAllListings, invalidateDirs, listDirCached, parentDir} from './dirlist';
 
 const {DashboardNative} = NativeModules;
 
@@ -111,7 +112,7 @@ async function walkNotes(roots: string[]): Promise<{files: NoteFile[]; truncated
     for (let i = 0; i < batch.length; i += LIST_CONCURRENCY) {
       const slice = batch.slice(i, i + LIST_CONCURRENCY);
       const lists = await Promise.all(
-        slice.map(d => DashboardNative.listDir(d).then((x: DirEntry[]) => x ?? []).catch(() => [] as DirEntry[])),
+        slice.map(d => listDirCached(d)),
       );
       for (const entries of lists) {
         for (const e of entries) {
@@ -497,6 +498,7 @@ export async function flushCurrentNote(roots: string[]): Promise<string | null> 
     // drop the shared walk so the fresh mtime is picked up.
     fileCache?.delete(path);
     walkCache.clear();
+    invalidateDirs([parentDir(path)]);
     return path;
   } catch {
     return null;
@@ -585,6 +587,9 @@ const RECENT_TTL = 5_000; // only dedupes the simultaneous reads at dashboard op
 // closing, so a longer cache hid the file just opened (Recent looked frozen in quick tests).
 let sdRecentCache: {at: number; key: string; files: {path: string; mtime: number}[]} | null = null;
 const SD_RECENT_TTL = 60_000;
+// Recent re-lists /Note and /Document at most this often (shared listing cache,
+// see dirlist.ts): rapid re-opens are free, a note saved a minute ago still shows.
+const RECENT_LIST_TTL = 90_000;
 function recentLog(m: string): void {
   DashboardNative?.appendLog?.('[recent] ' + m).catch(() => {});
 }
@@ -646,6 +651,29 @@ export async function recentModifiedFiles(limit: number): Promise<string[]> {
   return files.slice(0, limit);
 }
 
+/** On each dashboard open: drop the cached listings of the folders whose notes most
+ *  likely changed since the last walk (the file open underneath, and the files
+ *  recently seen open), so the shared listing cache never hides those edits. */
+export async function invalidateHotDirs(): Promise<void> {
+  const dirs = new Set<string>();
+  try {
+    const cur = unwrap<string>(await PluginCommAPI.getCurrentFilePath());
+    if (cur) dirs.add(parentDir(cur));
+  } catch {
+    /* launcher: no file open */
+  }
+  try {
+    for (const o of (await loadOpened()).slice(0, 8)) dirs.add(parentDir(o.path));
+  } catch {}
+  invalidateDirs([...dirs]);
+}
+
+/** Manual refresh ("Refresh all", ↻): every walk lists the device fresh. */
+export function forgetListings(): void {
+  invalidateAllListings();
+  walkCache.clear();
+}
+
 // ---- Our own "seen open" history (files open behind the dashboard) ----------
 const OPENED_FILE = 'opened.json';
 const OPENED_MAX = 30;
@@ -695,7 +723,7 @@ async function walkRecent(roots: string[], skip: RegExp, maxDirs: number, out: {
       const slice = batch.slice(i, i + LIST_CONCURRENCY);
       dirs += slice.length;
       const lists = await Promise.all(
-        slice.map(d => DashboardNative.listDir(d).then((x: DirEntry[]) => x ?? []).catch(() => [] as DirEntry[])),
+        slice.map(d => listDirCached(d, RECENT_LIST_TTL)),
       );
       for (const entries of lists) {
         for (const e of entries) {

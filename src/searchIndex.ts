@@ -13,6 +13,7 @@ import {NativeModules} from 'react-native';
 
 import {allTitles} from './notetoc';
 import {plog, timedSync} from './perf';
+import {listDirCached} from './dirlist';
 import {cacheDir} from './paths';
 import {isSdPath, SD_SYSTEM_DIR, sdRoots, searchSdEnabled} from './storage';
 
@@ -32,7 +33,10 @@ const SD_MAX_DIRS = 800;
 const SD_MAX_ENTRIES = 5000;
 const INDEX_FILE = 'searchindex.json';
 const SCAN_CACHE_FILE = 'scancache.json';
-const MEM_TTL = 5 * 60 * 1000; // in-memory freshness before a background rebuild
+// In-memory freshness before a background rebuild. 15 min (was 5): each rebuild
+// re-walks up to 1 500 folders and rewrites a few hundred KB, and opens are
+// frequent; a new file shows sooner via the block's ↻ (forced fresh walk).
+const MEM_TTL = 15 * 60 * 1000;
 /** Files worth indexing: every one is openable via open.ts. */
 const OPENABLE = /\.(note|pdf|epub|cbz|xps|fb2)$/i;
 
@@ -99,7 +103,7 @@ async function walk(
       const slice = batch.slice(i, i + LIST_CONCURRENCY);
       dirs += slice.length;
       const lists = await Promise.all(
-        slice.map(d => DashboardNative.listDir(d).then((x: DirEntry[]) => x ?? []).catch(() => [] as DirEntry[])),
+        slice.map(d => listDirCached(d)),
       );
       for (const entries of lists) {
         for (const e of entries) {

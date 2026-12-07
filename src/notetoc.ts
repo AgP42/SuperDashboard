@@ -18,7 +18,7 @@
  * title search in searchIndex) go through readNoteToc / allTitles, so the
  * on-disk shape stays private to one file.
  */
-import {NativeModules} from 'react-native';
+import {AppState, NativeModules} from 'react-native';
 import {PluginFileAPI} from 'sn-plugin-lib';
 
 import {noteFileSize, readPageRevs} from './notepage';
@@ -27,6 +27,7 @@ import {notesModifiedSince, NoteFile} from './scanner';
 import {recognize, recycleAll, unwrap} from './starText';
 import {sdRoots, searchSdEnabled} from './storage';
 import {plog, SLOW_MS, timed, timedSync} from './perf';
+import {LIST_TTL} from './dirlist';
 
 const {DashboardNative} = NativeModules;
 const TOC_FILE = 'toccache.json';
@@ -458,6 +459,8 @@ const AUTO_CAP = 8; // notes re-OCR'd per open, kept small so the deferred pass 
  */
 export async function autoRefreshTitles(): Promise<{modified: number; done: number; capped: boolean}> {
   if (refreshing) return {modified: 0, done: 0, capped: false};
+  // Deferred by the caller: if the dashboard was already closed, don't start.
+  if (AppState.currentState !== 'active') return {modified: 0, done: 0, capped: false};
   refreshing = true;
   try {
     // NOTE: we do NOT flushCurrentNote() here — saveCurrentNote foregrounds the
@@ -478,7 +481,15 @@ export async function autoRefreshTitles(): Promise<{modified: number; done: numb
     if (!modified.length) return {modified: 0, done: 0, capped: false};
     const batch = modified.slice(0, AUTO_CAP);
     let done = 0;
+    let stopped = false;
     for (const f of batch) {
+      // Battery: this pass is a background nicety. Once the dashboard is closed,
+      // stop (OCR is the costliest thing we do); the note-by-note watermark lets
+      // the next open resume exactly here.
+      if (AppState.currentState !== 'active') {
+        stopped = true;
+        break;
+      }
       try {
         await readNoteToc(f.path, false); // incremental per note; persisted in batches below
       } catch (e: any) {
@@ -489,20 +500,24 @@ export async function autoRefreshTitles(): Promise<{modified: number; done: numb
       done++;
       if (done % 5 === 0) await persist();
     }
-    const capped = modified.length > batch.length;
+    const capped = modified.length > done;
     if (!capped) {
-      // Drained the backlog → jump the watermark to the walk time (not "now": a
-      // note edited DURING this run has mtime > t0 and must be caught next open).
-      cache.lastIndexAt = t0;
-    } else if (modified[batch.length]?.mtime === batch[batch.length - 1].mtime) {
+      // Drained the backlog → jump the watermark to the walk time, minus the age a
+      // shared directory listing may have (dirlist.ts): a note saved just before
+      // the walk may have been listed with its OLD mtime, and a watermark past its
+      // real mtime would skip it forever. The overlap only re-checks a few notes,
+      // and an unchanged note costs one size read (readNoteToc's size fast path).
+      cache.lastIndexAt = Math.max(since, t0 - LIST_TTL);
+    } else if (done > 0 && modified[done]?.mtime === modified[done - 1].mtime) {
       // The next unprocessed note shares the last processed note's mtime; a strict
       // `> mtime` filter would skip it forever, so step the watermark back 1ms to
       // re-include the whole tie group next open (already-read notes are cache hits).
-      cache.lastIndexAt = batch[batch.length - 1].mtime - 1;
+      cache.lastIndexAt = modified[done - 1].mtime - 1;
     }
+    if (stopped) tlog(`autoRefresh: dashboard closed, stopped after ${done}/${batch.length}`);
     dirty = true;
     await persist();
-    tlog(`autoRefresh: ${modified.length} modified since ${since}, ${done} read${capped ? ` (capped ${AUTO_CAP}, ${modified.length - batch.length} left)` : ''}`);
+    tlog(`autoRefresh: ${modified.length} modified since ${since}, ${done} read${capped ? ` (${modified.length - done} left for the next open)` : ''}`);
     return {modified: modified.length, done, capped};
   } finally {
     refreshing = false;

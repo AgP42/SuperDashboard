@@ -10,6 +10,7 @@ import {name as appName} from './app.json';
 
 import {PluginManager, PluginCommAPI, PluginNoteAPI, PluginDocAPI, PluginFileAPI} from 'sn-plugin-lib';
 import {instrumentBridge, markOpen, plog} from './src/perf';
+import {powerSample, powerViewChange} from './src/power';
 import {setRoute} from './src/route';
 import {showBubbleFromConfig} from './src/bubble';
 import {hasSavedConfig, loadConfig} from './src/config';
@@ -87,9 +88,11 @@ function restoreBubbleAfterHeadless(tag) {
 let lastState = AppState.currentState;
 let activeSince = 0;
 blog(`[state] initial=${lastState}`);
+powerSample('load', `view ${lastState}`);
 AppState.addEventListener('change', next => {
   const now = Date.now();
   blog(`[state] ${lastState} -> ${next}`);
+  if ((next === 'active') !== (lastState === 'active')) powerViewChange(next === 'active');
   if (next === 'active') {
     activeSince = now;
     plog('view visible (AppState active)');
@@ -524,7 +527,10 @@ async function handleLassoToClip(kind) {
             const txt = r && r.success ? (r.result || '').trim() : '';
             if (txt) {
               await updateClipText(id, txt);
-              DeviceEventEmitter.emit('dashboard_refresh_all'); // if the dashboard is open, swap to text
+              // Only the clip lists reload. (This used to emit 'dashboard_refresh_all':
+              // the kept-mounted dashboard then ran a full MANUAL rescan of the whole
+              // device in the background after every OCR'd clip.)
+              DeviceEventEmitter.emit('dashboard_clips_changed');
               blog(`[clip] ocr ok ${id} (${txt.length} chars)`);
             } else {
               blog(`[clip] ocr empty ${id} -> image fallback`);
