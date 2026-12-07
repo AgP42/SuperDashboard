@@ -10,6 +10,16 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.4.8 — 2026-12-07
+
+### Fixed
+- **The floating bubble in landscape.** With the tablet turned, the bubble couldn't be dragged
+  further right than about three quarters of the way across. It now goes anywhere on the screen,
+  and on turning the tablet it is pulled back on screen if it would be off the edge. Fix from
+  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne) 1.2.3, thanks!
+
+---
+
 ## v2.4.7 — 2026-12-07
 
 ### Improved

@@ -907,6 +907,7 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
 
                 overlayView = panel;
                 wm.addView(overlayView, overlayParams);
+                watchRotation();
                 if (!firstPlacement) {
                     // A saved position from another orientation (or a bigger screen)
                     // could sit off-screen: pull it back inside once the size is known.
@@ -1024,12 +1025,81 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         return removed;
     }
 
+    // The screen as it is now. The PluginHost's own display metrics stay portrait
+    // (1920 x 2560 on a Manta) when the tablet is turned, which kept the bubble from
+    // going further right than about three quarters of the way in landscape.
+    // Fix from SuperHubOne 1.2.3 (weedwhitesandwine).
+    private android.graphics.Point screenSize() {
+        android.graphics.Point p = new android.graphics.Point();
+        try {
+            WindowManager w = (WindowManager) getReactApplicationContext().getSystemService(Context.WINDOW_SERVICE);
+            w.getDefaultDisplay().getRealSize(p);
+        } catch (Exception ignored) {
+        }
+        if (p.x <= 0 || p.y <= 0) {
+            android.util.DisplayMetrics m = getReactApplicationContext().getResources().getDisplayMetrics();
+            p.set(m.widthPixels, m.heightPixels);
+        }
+        return p;
+    }
+
     private int screenW() {
-        return getReactApplicationContext().getResources().getDisplayMetrics().widthPixels;
+        return screenSize().x;
     }
 
     private int screenH() {
-        return getReactApplicationContext().getResources().getDisplayMetrics().heightPixels;
+        return screenSize().y;
+    }
+
+    // On a rotation, pull the bubble back on screen: one parked far right in
+    // landscape would otherwise be off the edge once the tablet is upright again.
+    // Event-driven (no polling): costs nothing while the screen doesn't change.
+    private static android.hardware.display.DisplayManager.DisplayListener rotationListener;
+
+    private void watchRotation() {
+        if (rotationListener != null) return;
+        try {
+            android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager)
+                    getReactApplicationContext().getSystemService(Context.DISPLAY_SERVICE);
+            rotationListener = new android.hardware.display.DisplayManager.DisplayListener() {
+                @Override public void onDisplayAdded(int id) {}
+                @Override public void onDisplayRemoved(int id) {}
+                @Override public void onDisplayChanged(int id) { main.post(() -> keepBubbleOnScreen()); }
+            };
+            dm.registerDisplayListener(rotationListener, main);
+        } catch (Exception ignored) {
+            rotationListener = null;
+        }
+    }
+
+    @Override
+    public void invalidate() {
+        if (rotationListener != null) {
+            try {
+                ((android.hardware.display.DisplayManager) getReactApplicationContext()
+                        .getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(rotationListener);
+            } catch (Exception ignored) {
+            }
+            rotationListener = null;
+        }
+        super.invalidate();
+    }
+
+    private void keepBubbleOnScreen() {
+        View v = overlayView;
+        WindowManager.LayoutParams lp = overlayParams;
+        if (v == null || lp == null || wm == null || v.getWidth() == 0) return;
+        int x = clamp(lp.x, 0, Math.max(0, screenW() - v.getWidth()));
+        int y = clamp(lp.y, 0, Math.max(0, screenH() - v.getHeight()));
+        if (x == lp.x && y == lp.y) return;
+        lp.x = x;
+        lp.y = y;
+        lastX = x;
+        lastY = y;
+        try {
+            wm.updateViewLayout(v, lp);
+        } catch (Exception ignored) {
+        }
     }
 
     private int clamp(int v, int lo, int hi) {
