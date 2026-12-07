@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.4.6 — 2026-12-07
+## v2.4.7 — 2026-12-07
 
 ### Improved
 - **Much lighter on the battery.** Opening the dashboard used to re-read every folder of the device
@@ -31,6 +31,10 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   at once.
 - **Debug log:** new `[power]` lines (battery, time the device stayed awake, processor time used),
   written when the dashboard opens and closes, to help investigate battery reports.
+
+### Fixed
+- Settings → Sections on smaller screens (Nomad): block names were cut to "…" beside their buttons.
+  When a column is too narrow, the name now sits on its own line above the buttons.
 
 ---
 

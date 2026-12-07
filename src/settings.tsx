@@ -448,7 +448,13 @@ function StepSections({cfg, update, openModal}: {cfg: DashboardConfig; update: U
   const [openCfg, setOpenCfg] = useState<number | null>(null); // zone index whose 🔧 panel is open
   const [addingCol, setAddingCol] = useState<number | null>(null); // column whose add-menu is open
   const [helpFor, setHelpFor] = useState<string | null>(null); // zone type whose (i) help is open
-  const help = helpFor ? HELP[helpFor] : undefined;
+  // Measured widths, per column: the column's inner width and its widest row of
+  // controls. A block's name shares the line with its controls only when the
+  // room left is enough: the column COUNT alone is a poor guide (2 columns are
+  // wide on a Manta but too narrow on a Nomad, where names were cut to "…").
+  const [colW, setColW] = useState<Record<number, number>>({});
+  const [ctrlW, setCtrlW] = useState<Record<number, number>>({});
+  const help =helpFor ? HELP[helpFor] : undefined;
   const colOf = (z: Zone) => Math.max(0, Math.min(columns - 1, z.col ?? 0));
 
   return (
@@ -470,18 +476,33 @@ function StepSections({cfg, update, openModal}: {cfg: DashboardConfig; update: U
         {Array.from({length: columns}).map((_, ci) => {
           const items = cfg.zones.map((z, i) => ({z, i})).filter(({z}) => colOf(z) === ci);
           return (
-            <View key={ci} style={[ui.zoneCol, ui.colBox, {flex: columns === 3 && ci === 1 ? 1.5 : 1}]}>
+            <View
+              key={ci}
+              style={[ui.zoneCol, ui.colBox, {flex: columns === 3 && ci === 1 ? 1.5 : 1}]}
+              onLayout={e => {
+                const w = Math.round(e.nativeEvent.layout.width) - 16; // padding 7 + border 1, both sides
+                if (colW[ci] !== w) setColW(m => ({...m, [ci]: w}));
+              }}>
               <Text style={ui.colHead}>Column {ci + 1}</Text>
               {items.length === 0 && <Text style={ui.empty}>empty</Text>}
               {items.map(({z, i}) => {
-                // With 1-2 columns each block is wide enough to fit the name and
-                // its controls on one row; with 3 columns keep them stacked.
-                const oneLine = columns <= 2;
+                // Name and controls on one row only when the name keeps at least
+                // NAME_MIN_W beside the controls; otherwise the name gets its own
+                // line above them. Until measured, guess from the column count.
+                const measured = colW[ci] > 0 && ctrlW[ci] > 0;
+                const oneLine = measured ? colW[ci] - ctrlW[ci] - 8 >= NAME_MIN_W : columns <= 2;
                 // 3 columns are narrow: with the extra ⓘ the big buttons overflow,
                 // so drop to the compact size there (still comfortably tappable).
                 const bigBtns = columns !== 3;
                 const ctrls = (
-                  <View style={ui.secCtrls}>
+                  <View
+                    // flex-start: the row keeps its natural width in both layouts,
+                    // so the measurement doesn't depend on the layout it decides.
+                    style={[ui.secCtrls, {alignSelf: 'flex-start'}]}
+                    onLayout={e => {
+                      const w = Math.round(e.nativeEvent.layout.width);
+                      if (w > (ctrlW[ci] ?? 0)) setCtrlW(m => ({...m, [ci]: Math.max(w, m[ci] ?? 0)}));
+                    }}>
                     <Mini big={bigBtns} label="▲" onPress={() => update(c => moveWithinColumn(c, i, -1))} />
                     <Mini big={bigBtns} label="▼" onPress={() => update(c => moveWithinColumn(c, i, 1))} />
                     {ci > 0 && <Mini big={bigBtns} label="◀" onPress={() => update(c => void ((c.zones[i] as ZoneCommon).col = ci - 1))} />}
@@ -1056,6 +1077,10 @@ function Seg({options, value, onChange}: {options: {v: string; label: string}[];
     </View>
   );
 }
+
+/** Narrowest room (dp) a block's name may get beside its controls before the
+ *  name moves to its own line: enough for an icon and ~8 characters. */
+const NAME_MIN_W = 110;
 
 const Mini = ({label, onPress, big}: {label: string; onPress: () => void; big?: boolean}) => (
   <TouchableOpacity style={[ui.miniBtn, big && ui.miniBtnBig]} onPress={onPress}>
