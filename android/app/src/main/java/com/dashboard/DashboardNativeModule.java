@@ -734,6 +734,54 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         }
     }
 
+    /**
+     * Power diagnostics for the battery-drain investigation ([power] log lines).
+     * Sampled only at events that already happen (plugin load, view open/close,
+     * end of background work): never on a timer, so measuring can't itself keep
+     * the device awake.
+     *  - elapsed: ms since boot, deep sleep included (wall clock that can't jump)
+     *  - uptime:  ms since boot, deep sleep EXCLUDED → Δuptime/Δelapsed is the
+     *             share of time the CPU was awake between two samples
+     *  - cpu:     CPU ms used by THIS process (the PluginHost: our JS + native
+     *             code, plus any other plugin living in the same process)
+     *  - level / charging / chargeUah (µAh, finer than 1%; -1 if the gauge
+     *    doesn't report it) / voltage (mV) / temp (0.1 °C)
+     */
+    @ReactMethod
+    public void getPowerStats(Promise promise) {
+        try {
+            WritableMap m = Arguments.createMap();
+            m.putDouble("elapsed", (double) android.os.SystemClock.elapsedRealtime());
+            m.putDouble("uptime", (double) android.os.SystemClock.uptimeMillis());
+            m.putDouble("cpu", (double) android.os.Process.getElapsedCpuTime());
+            Intent b = getReactApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            int level = -1, scale = -1, status = -1, volt = -1, temp = Integer.MIN_VALUE;
+            if (b != null) {
+                level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                volt = b.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
+                temp = b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+            }
+            m.putInt("level", (scale > 0 && level >= 0) ? Math.round(level * 100f / scale) : -1);
+            m.putBoolean("charging", status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL);
+            m.putInt("voltage", volt);
+            m.putInt("temp", temp == Integer.MIN_VALUE ? -1 : temp);
+            int charge = -1;
+            try {
+                BatteryManager bm = (BatteryManager) getReactApplicationContext().getSystemService(Context.BATTERY_SERVICE);
+                if (bm != null) {
+                    int c = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+                    if (c > 0 && c != Integer.MAX_VALUE) charge = c;
+                }
+            } catch (Exception ignored) {}
+            m.putInt("chargeUah", charge);
+            promise.resolve(m);
+        } catch (Exception e) {
+            promise.reject("POWER_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
     /** Free/total bytes for internal shared storage, and the SD card if present. */
     @ReactMethod
     public void getStorage(Promise promise) {

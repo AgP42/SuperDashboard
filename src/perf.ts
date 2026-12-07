@@ -80,6 +80,16 @@ export function ready(label: string, note?: string): void {
 // ---- Spans ----------------------------------------------------------------
 
 const running = new Map<number, string>();
+// Called each time the last running span ends (power.ts uses it to sample the
+// cost of work that outlives the dashboard view).
+let onIdle: (() => void) | null = null;
+export function setIdleHook(fn: () => void): void {
+  onIdle = fn;
+}
+/** Labels of the spans running right now (deduplicated). */
+export function runningSpans(): string[] {
+  return [...new Set(running.values())];
+}
 let spanSeq = 0;
 
 /** Time an async step and log `label Nms` (plus an optional size note). */
@@ -97,6 +107,7 @@ export async function timed<T>(label: string, fn: () => Promise<T>, note?: (v: T
     throw e;
   } finally {
     running.delete(id);
+    if (!running.size && onIdle) onIdle();
   }
 }
 
@@ -216,7 +227,11 @@ function record(key: string, ms: number, failed: boolean): void {
 /** An SDK reply that is `{success:false}` counts as a failure too. */
 const isFail = (v: any) => !!v && typeof v === 'object' && !Array.isArray(v) && v.success === false;
 
-const SKIP = new Set(['appendLog', 'constructor', 'getConstants', 'addListener', 'removeListeners']);
+const SKIP = new Set(['appendLog', 'getPowerStats', 'constructor', 'getConstants', 'addListener', 'removeListeners']);
+
+// Lifetime native-call counters for the [power] lines (power.ts): counted even
+// with the debug log off (a plain increment), read as deltas between samples.
+export const callCounts = {total: 0, listDir: 0};
 
 function wrapAll(obj: any, prefix: string, names: string[]): number {
   let n = 0;
@@ -225,8 +240,11 @@ function wrapAll(obj: any, prefix: string, names: string[]): number {
     const orig = obj[name];
     if (typeof orig !== 'function' || orig.__perf) continue;
     const key = `${prefix}.${name}`;
+    const isList = name === 'listDir';
     const wrapped = function (this: any, ...args: any[]) {
       const t0 = Date.now();
+      callCounts.total++;
+      if (isList) callCounts.listDir++;
       inflight++;
       if (inflight > peakInflight) peakInflight = inflight;
       const done = (failed: boolean) => {
