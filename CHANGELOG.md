@@ -10,6 +10,15 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.4.9 — 2026-12-11
+
+### Improved
+- **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
+  Documents. For notes and documents in separate columns, add two Recent blocks side by side. A block
+  showing only documents still fills up when your newest files are all notes.
+
+---
+
 ## v2.4.8 — 2026-12-07
 
 ### Fixed

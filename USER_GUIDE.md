@@ -209,7 +209,9 @@ the whole library by hand (Search or Contents configuration):
 ### 4.5 🗒 Recent
 
 **What it does:** your recent notes and documents, newest first, including those on an SD card.
-**How to configure:** count **4 / 8 / 12 / 16 / 20**; Layout List / Grid / Inline.
+**How to configure:** Show **All / Notes / Documents**; count **4 / 8 / 12 / 16 / 20**; Layout List / Grid / Inline.
+For notes and documents in separate columns, add two Recent blocks side by side, one showing Notes and
+the other Documents.
 **Good to know:** on Chauvet 3.29.43 / 2.26.40+ the system's recently-opened list is outside the plugin's
 sandbox, so Recent combines files you **modified** with files you had **open behind the dashboard**. A
 file you only looked at, without opening the dashboard over it, doesn't show up.

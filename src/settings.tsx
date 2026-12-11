@@ -31,6 +31,7 @@ import {
   MAX_BLOCK_PX,
   MAX_CORNER,
   MIN_BLOCK_PX,
+  RecentShow,
   Zone,
   ZoneCommon,
   ZONE_ICONS,
@@ -1491,9 +1492,25 @@ function RelayEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
     </View>
   );
 }
+/** Default Recent titles, in the order all / notes / docs. */
+const RECENT_TITLES = ['Recent', 'Recent notes', 'Recent documents'];
+
 function RecentEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'recent'}>; update: UP}) {
   return (
     <View>
+      <Text style={ui.subLabel}>Show (put two Recent blocks side by side for notes and documents in separate columns)</Text>
+      <Seg
+        options={[{v: 'all', label: 'All'}, {v: 'notes', label: 'Notes'}, {v: 'docs', label: 'Documents'}]}
+        value={zone.show ?? 'all'}
+        onChange={v =>
+          update(c => {
+            const z = c.zones[i] as Extract<Zone, {type: 'recent'}>;
+            z.show = v === 'all' ? undefined : (v as RecentShow);
+            // A title still at a default follows the choice; a custom one is kept.
+            if (z.title === undefined || RECENT_TITLES.includes(z.title)) z.title = RECENT_TITLES[['all', 'notes', 'docs'].indexOf(v)];
+          })
+        }
+      />
       <Text style={ui.subLabel}>How many recent files to show (up to {RECENT_MAX}; some firmware only tracks the last 8 opened)</Text>
       <Seg
         options={[{v: '4', label: '4'}, {v: '8', label: '8'}, {v: '12', label: '12'}, {v: '16', label: '16'}, {v: '20', label: '20'}]}

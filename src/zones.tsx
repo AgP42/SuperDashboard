@@ -14,7 +14,7 @@ import {readNoteToc, cachedToc, TocEntry} from './notetoc';
 import {loadRelay, RelayState, RelayTask, dueBucket, dueLabel, ageLabel, BUCKET_LABELS, DueBucket} from './relay';
 import {invalidateDirs, parentDir} from './dirlist';
 import {scanStars, scanKeywords, flushCurrentNote, forgetListings, noteTitle, parentFolder, recentModifiedFiles, KeywordHit} from './scanner';
-import {readRecent} from './recent';
+import {readRecentFor} from './recent';
 import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildIndex, runSearch, warmSearch, IndexData, IndexEntry, KwEntry, TitleHit} from './searchIndex';
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
@@ -1137,20 +1137,23 @@ function ClipLabelEditor({clip, font, onSave, onClose}: {clip: Clip; font?: stri
 // ---- Recent (reads the device's own recently-opened list) -----------------
 function RecentZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'recent'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const [paths, setPaths] = useState<string[] | null>(null);
+  const show = zone.show ?? 'all';
   useEffect(() => {
-    timed('recent:load', readRecent, v => `${v.length} files`).then(setPaths);
+    timed(`recent:load:${show}`, () => readRecentFor(show), v => `${v.length} files`).then(setPaths);
     // re-read every time the dashboard is re-entered (nonce changes)
-  }, [nonce]);
+  }, [nonce, show]);
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => readRecent().then(setPaths));
+    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => readRecentFor(show).then(setPaths));
     return () => sub.remove();
-  }, []);
+  }, [show]);
   const items = (paths ?? []).slice(0, zone.count ?? RECENT_DEFAULT); // normalize() clamps count
   const display = zone.display ?? 'list';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Recent')}>
       {paths === null && <Text style={ui.empty}>loading…</Text>}
-      {paths && items.length === 0 && <Text style={ui.empty}>No recent files.</Text>}
+      {paths && items.length === 0 && (
+        <Text style={ui.empty}>{show === 'notes' ? 'No recent notes.' : show === 'docs' ? 'No recent documents.' : 'No recent files.'}</Text>
+      )}
       <View style={display === 'list' ? undefined : ui.itemsWrap}>
         {items.map((p, i) => (
           <TouchableOpacity key={i} style={display === 'grid' ? ui.gridCell : undefined} onPress={() => openFile(p, 0)}>

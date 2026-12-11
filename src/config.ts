@@ -34,6 +34,10 @@ export type ShortcutItem =
 
 export type {AppItem};
 
+/** Recent block: which files it lists. Two Recent blocks side by side, one for
+ *  notes and one for documents, give separate columns. */
+export type RecentShow = 'all' | 'notes' | 'docs';
+
 /** Keyword zone rendering styles. */
 export type KeywordDisplay = 'list' | 'inline' | 'byfolder';
 
@@ -157,7 +161,7 @@ export type Zone = ZoneCommon &
         notesFolded?: boolean;
       }
     | {type: 'apps'; title?: string; apps: AppItem[]; display?: ItemDisplay}
-    | {type: 'recent'; title?: string; count?: number; display?: ItemDisplay}
+    | {type: 'recent'; title?: string; count?: number; display?: ItemDisplay; show?: RecentShow}
     | {type: 'clock'; title?: string; style?: ClockStyle; hour24?: boolean; locale?: string; showDate?: boolean; weekNum?: WeekNum; extras?: ClockExtra[]}
     | {type: 'search'; title?: string; folders?: string[]; searchTitles?: boolean; searchSd?: boolean}
     | {type: 'status'; title?: string; battery?: boolean; storage?: boolean; stats?: boolean}
@@ -441,7 +445,11 @@ function normalizeZone(z: any): Zone {
       return {...z, apps: arr(z.apps)};
     case 'recent':
       // Clamp to [1, RECENT_MAX]; fall back to RECENT_DEFAULT when unset.
-      return {...z, count: Math.min(RECENT_MAX, Math.max(1, typeof z.count === 'number' ? z.count : RECENT_DEFAULT))};
+      return {
+        ...z,
+        count: Math.min(RECENT_MAX, Math.max(1, typeof z.count === 'number' ? z.count : RECENT_DEFAULT)),
+        show: z.show === 'notes' || z.show === 'docs' ? z.show : undefined,
+      };
     case 'clock': {
       const extras: ClockExtra[] = Array.isArray(z.extras)
         ? z.extras

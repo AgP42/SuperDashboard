@@ -599,8 +599,15 @@ function recentLog(m: string): void {
  *  firmware blocks even with FILE:READ granted. Uses the same bounded listDir walk
  *  as the scanner (listDir works on the in-scope /Note and /Document trees). */
 export async function recentModifiedFiles(limit: number): Promise<string[]> {
+  if (recentCache && Date.now() - recentCache.at < RECENT_TTL) return recentCache.files.slice(0, limit);
+  // Two Recent blocks (notes + documents) ask at the same time: one walk serves both.
+  if (!recentInflight) recentInflight = rankRecentFiles().finally(() => (recentInflight = null));
+  return (await recentInflight).slice(0, limit);
+}
+let recentInflight: Promise<string[]> | null = null;
+
+async function rankRecentFiles(): Promise<string[]> {
   const now = Date.now();
-  if (recentCache && now - recentCache.at < RECENT_TTL) return recentCache.files.slice(0, limit);
   const out: {path: string; mtime: number}[] = [];
   await walkRecent(RECENT_ROOTS, SKIP_DIR, 400, out);
   // Mounted SD cards too (whole card, minus its system folders), on their own
@@ -648,7 +655,7 @@ export async function recentModifiedFiles(limit: number): Promise<string[]> {
   recentLog('top: ' + out.slice(0, 5).map(f => `${basename(f.path)} ${Math.round((now - f.mtime) / 60000)}min`).join(' | '));
   const files = out.map(f => f.path);
   recentCache = {at: now, files};
-  return files.slice(0, limit);
+  return files;
 }
 
 /** On each dashboard open: drop the cached listings of the folders whose notes most
