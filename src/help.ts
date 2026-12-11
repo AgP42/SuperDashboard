@@ -84,8 +84,8 @@ export const HELP: Record<string, HelpEntry> = {
   todo: {
     title: 'To-do',
     what: 'Tasks you lassoed with "Dashboard To-do"; each is marked on the note with a tick-box and a #N tag.',
-    how: 'Open / Done tabs, "↻ Check notes" (pull a hand-drawn check from the open note) and "Clear done". Layout, Thumbnail size, Sort, Display and the folder / label filters work like Clips.',
-    good: 'Tick in the dashboard to draw the check on the note; or tick it by hand on the note and it shows as done here after "↻ Check notes". Un-checking is done from the dashboard. You can also move a marked to-do around, even to another page or note: the plugin finds it again by its #N tag.',
+    how: 'Open / Done tabs, "↻ Check ticked to-dos" (pull the checks you drew by hand, from every note) and "Clear done". Layout, Thumbnail size, Sort, Display and the folder / label filters work like Clips.',
+    good: 'Tick in the dashboard to draw the check on the note; or tick it by hand on the note and it shows as done here after "↻ Check ticked to-dos". Un-checking is done from the dashboard. You can also move a marked to-do around, even to another page or note: the plugin finds it again by its #N tag.',
   },
   calendar: {
     title: 'Calendar',

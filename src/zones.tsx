@@ -655,28 +655,32 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
         repaintTimer.current = setTimeout(() => setRepaint(r => r + 1), 450);
       })
       .catch(() => {});
-  // Direction 2 (note → dashboard): pull hand-drawn checks on the OPEN note into the
-  // dashboard. MANUAL only (the ↻ on this block, or "Refresh all") — the hand-ink
-  // scan reads every stroke on the page, too costly to run on every open. It is:
+  // Direction 2 (note → dashboard): pull hand-drawn checks into the dashboard.
+  // MANUAL only — the hand-ink scan reads every stroke on the page, too costly to
+  // run on every open. It is:
   //  - ADDITIVE: marks a to-do done when a check is detected, NEVER auto-unchecks.
   //  - NORMALISING: a hand check is replaced by our own ✓, so a later dashboard
   //    untick can erase it (otherwise the to-do would keep re-checking itself).
-  //  - CURRENT NOTE ONLY: scans just the to-dos on the note being viewed.
+  //  - SCOPED: the "↻ Check ticked to-dos" button checks every open to-do, on any
+  //    note; "Refresh all" only those of the note being viewed (cheap).
   // flushCurrentNote here is safe: it only runs on an explicit refresh, not on open.
   const [syncing, setSyncing] = useState(false);
-  const syncFromNotes = async () => {
+  const syncFromNotes = async (allNotes: boolean) => {
     if (syncing) return;
     setSyncing(true);
     try {
       const cur = unwrap<string>(await PluginCommAPI.getCurrentFilePath().catch(() => '')) ?? '';
-      if (!cur) return;
+      if (!cur && !allNotes) return;
       const cs = await listClips();
-      const todos = cs.filter(c => c.kind === 'todo' && typeof c.markNum === 'number' && !c.done && c.sourcePath === cur);
+      const todos = cs.filter(
+        c => c.kind === 'todo' && typeof c.markNum === 'number' && !c.done && /\.note$/i.test(c.sourcePath) && (allNotes || c.sourcePath === cur),
+      );
       if (!todos.length) return;
-      await flushCurrentNote([]); // persist a just-drawn hand check to disk first
+      if (cur && todos.some(c => c.sourcePath === cur)) await flushCurrentNote([]); // persist a just-drawn hand check first
+      const curPage = cur ? unwrap<number>(await PluginCommAPI.getCurrentPageNum().catch(() => -1)) ?? -1 : -1;
       let changed = false;
       for (const c of todos) {
-        const r = await normalizeTodoMark(c, cur);
+        const r = await normalizeTodoMark(c, cur, curPage);
         if (r.found && r.ticked) {
           await setClipDone(c.id, true);
           changed = true;
@@ -693,7 +697,7 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
     reload();
     const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => {
       reload();
-      syncFromNotes(); // "Refresh all" includes the to-do note→dashboard pull
+      syncFromNotes(false); // "Refresh all" includes the pull, for the note being viewed
     });
     const sub2 = DeviceEventEmitter.addListener('dashboard_clips_changed', reload);
     return () => {
@@ -859,8 +863,8 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
             </TouchableOpacity>
           ))}
           <View style={{flex: 1}} />
-          <TouchableOpacity onPress={syncFromNotes} disabled={syncing}>
-            <Text style={[ui.clipClear, ff]}>{syncing ? '… syncing' : '↻ Check notes'}</Text>
+          <TouchableOpacity onPress={() => syncFromNotes(true)} disabled={syncing}>
+            <Text style={[ui.clipClear, ff]}>{syncing ? '… checking' : '↻ Check ticked to-dos'}</Text>
           </TouchableOpacity>
           {view === 'done' && doneCount > 0 && (
             <TouchableOpacity onPress={clearDone} style={{marginLeft: 12}}>

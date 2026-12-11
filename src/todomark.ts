@@ -173,37 +173,53 @@ async function pageSizeOf(path: string, page: number): Promise<any> {
   } catch {
     /* fall through to the gated call */
   }
-  return unwrap<any>(await PluginFileAPI.getPageSize(path, page));
+  const s = unwrap<any>(await PluginFileAPI.getPageSize(path, page).catch(() => null));
+  if (s && s.width > 0 && s.height > 0) return s;
+  // Another note, and the gated call gave nothing usable: notes made on this device
+  // share its page size, so the displayed page's size stands in.
+  try {
+    const gpds = (PluginCommAPI as any).getPageDisplaySize;
+    if (typeof gpds === 'function') return unwrap<any>(await gpds.call(PluginCommAPI).catch(() => null));
+  } catch {
+    /* no size: the hand-ink scan is skipped */
+  }
+  return null;
 }
 
 /**
  * DIRECTION 2 (note → dashboard), on an explicit refresh: is the to-do's box
  * checked, and if the user checked it BY HAND, replace that ink with our own ✓ so
  * the dashboard can later untick it (erasing hand ink is otherwise impossible, so
- * the to-do would keep re-checking itself). The erase+redraw runs ONLY when the box
- * is on the currently-viewed page, where insertGeometry places the ✓ correctly and
- * the hand ink can be hit-tested reliably. Additive by design: it reports
- * ticked:true when checked, never asks the caller to untick. found:false when the
- * box isn't on the expected page. The per-stroke scan is why this is refresh-only,
- * not run on every open.
+ * the to-do would keep re-checking itself). Runs on any note (the "↻ Check ticked
+ * to-dos" button checks every open to-do): the ✓ is drawn with insertGeometry when
+ * the box is on the displayed page, else written into the file (as a dashboard
+ * tick does). Additive by design: it reports ticked:true when checked, never asks
+ * the caller to untick. found:false when the box isn't on the expected page. The
+ * per-stroke scan is why this is refresh-only, not run on every open.
  */
-export async function normalizeTodoMark(clip: Clip, currentPath: string): Promise<{found: boolean; ticked: boolean}> {
+export async function normalizeTodoMark(
+  clip: Clip,
+  currentPath: string,
+  currentPage = -1,
+): Promise<{found: boolean; ticked: boolean}> {
   if (typeof clip.markNum !== 'number') return {found: false, ticked: false};
   try {
     const t = await resolveClipTarget(clip.sourcePath, clip.sourcePageId, clip.sourcePage);
-    const onCurrent = t.path === currentPath;
+    // insertGeometry draws on the DISPLAYED page: only use it when the box is there
+    // (same note but another page → write into the file instead).
+    const onCurrentPage = t.path === currentPath && t.page === currentPage;
     const els: any[] = unwrap<any[]>(await PluginFileAPI.getElements(t.page, t.path)) ?? [];
     try {
       const box = await findBoxInEls(els, clip.markNum);
       if (!box) return {found: false, ticked: false};
-      const size = onCurrent ? await pageSizeOf(t.path, t.page) : null; // stroke scan only on the open note
+      const size = await pageSizeOf(t.path, t.page);
       const {ourCheck, handNums} = await inspectBox(els, box, size);
       if (ourCheck) return {found: true, ticked: true};
-      if (onCurrent && handNums.length) {
+      if (handNums.length) {
         // Normalise the hand check: delete the ink, draw our own ✓ (erasable later).
         await PluginFileAPI.deleteElements(t.path, t.page, handNums.slice().sort((a, b) => b - a)).catch(() => {});
-        const drawn = await drawCheckInBox(t.path, t.page, box, true);
-        mlog(`${clip.id}: normalised hand-check (${handNums.length} stroke(s) → ✓) drawn=${drawn}`);
+        const drawn = await drawCheckInBox(t.path, t.page, box, onCurrentPage);
+        mlog(`${clip.id}: normalised hand-check (${handNums.length} stroke(s) → ✓, ${onCurrentPage ? 'displayed page' : 'file'}) drawn=${drawn}`);
         return {found: true, ticked: true};
       }
       return {found: true, ticked: false};

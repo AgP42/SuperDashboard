@@ -329,11 +329,11 @@ toolbar:
 **How to capture (notes):** lasso a task and tap **"Dashboard To-do"** (the second lasso button).
 **How to capture (PDFs / EPUBs):** same as clips, filed as a task: lasso an annotation, or select
 printed text, and tap **"Dashboard To-do"**.
-**How to configure:** Open / Done tabs, **"↻ Check notes"** (pull a hand-drawn check from the open
-note) and **"🗑 Clear done"**. Layout, Thumbnail size, Sort, Display and the folder / label filters work
+**How to configure:** Open / Done tabs, **"↻ Check ticked to-dos"** (pull the checks you drew by hand,
+from every note) and **"🗑 Clear done"**. Layout, Thumbnail size, Sort, Display and the folder / label filters work
 like Clips.
 **Good to know:** on a **note**, tick it in the dashboard to draw the check on the note; or tick it **by
-hand** on the note and it shows as done here after **↻ Check notes** (un-checking is done from the
+hand** on the note and it shows as done here after **↻ Check ticked to-dos** (un-checking is done from the
 dashboard). You can **move** a marked to-do anywhere, even to another page or note: the plugin finds it
 again by its **#N**. On a **PDF / EPUB** a to-do is **dashboard-only**: nothing is drawn on the document
 and there's no live sync (the on-page tick-box + "#N" handle is a notes-only feature), so just tick it
@@ -489,7 +489,8 @@ and are cleaned up automatically.
   change its font size or margins, so the **↩ source** link may land near, not exactly on, the original
   spot. PDF and note backlinks are stable (a note's even survives page reordering, via its page id).
 - **To-dos (notes)**: checking is two-way, but **un-checking is done from the dashboard** (a hand-drawn
-  check is picked up on **↻ Check notes** / **Refresh all**, for the note you have open, and replaced with
+  check is picked up on **↻ Check ticked to-dos** (every note) or **Refresh all** (the note you have
+  open), and replaced with
   the plugin's own tick so it can be cleared).
 - **Contents / title search** are OCR-based and cached: a heading appears once its page has been read;
   handwriting OCR can occasionally misread one.

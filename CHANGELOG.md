@@ -16,6 +16,13 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 - **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
   Documents. For notes and documents in separate columns, add two Recent blocks side by side. A block
   showing only documents still fills up when your newest files are all notes.
+- **To-do: "↻ Check ticked to-dos" checks every note.** A to-do you tick by hand on a note shows as
+  done in the dashboard after you tap this button (it was "↻ Check notes", and only looked at the note
+  open behind the dashboard).
+
+### Fixed
+- To-do: a box ticked by hand on another page of the open note could get its replacement ✓ drawn on the
+  page on screen instead.
 
 ---
 
