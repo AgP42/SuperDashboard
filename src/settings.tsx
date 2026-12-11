@@ -1498,7 +1498,7 @@ const RECENT_TITLES = ['Recent', 'Recent notes', 'Recent documents'];
 function RecentEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'recent'}>; update: UP}) {
   return (
     <View>
-      <Text style={ui.subLabel}>Show (put two Recent blocks side by side for notes and documents in separate columns)</Text>
+      <Text style={ui.subLabel}>Show</Text>
       <Seg
         options={[{v: 'all', label: 'All'}, {v: 'notes', label: 'Notes'}, {v: 'docs', label: 'Documents'}]}
         value={zone.show ?? 'all'}

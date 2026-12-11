@@ -44,7 +44,7 @@ export const HELP: Record<string, HelpEntry> = {
   recent: {
     title: 'Recent',
     what: 'Your recent notes and documents, newest first, including those on an SD card.',
-    how: 'Show: All, Notes or Documents (for separate columns, add two Recent blocks side by side, one for each). Count: 4, 8, 12, 16 or 20. Layout: List, Grid (tiles) or Inline (wrapping chips).',
+    how: 'Show: All, Notes or Documents (add one Recent block for notes and another for documents if you like). Count: 4, 8, 12, 16 or 20. Layout: List, Grid (tiles) or Inline (wrapping chips).',
     good: 'On Chauvet 3.29.43 / 2.26.40+ the system’s recently-opened list is outside the plugin’s sandbox, so Recent combines files you modified with files you had open behind the dashboard.',
   },
   stars: {

@@ -34,8 +34,8 @@ export type ShortcutItem =
 
 export type {AppItem};
 
-/** Recent block: which files it lists. Two Recent blocks side by side, one for
- *  notes and one for documents, give separate columns. */
+/** Recent block: which files it lists (one block for notes, another for
+ *  documents, is the intended use). */
 export type RecentShow = 'all' | 'notes' | 'docs';
 
 /** Keyword zone rendering styles. */
