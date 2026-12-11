@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.4.9 — 2026-12-11
+## v2.5.0 — 2026-12-11
 
 ### Improved
 - **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
