@@ -90,8 +90,8 @@ export const HELP: Record<string, HelpEntry> = {
   calendar: {
     title: 'Calendar',
     what: 'This month at a glance: today marked, weekends greyed, optional week numbers. ◀ ▶ browse the months; tap the month name to come back to today.',
-    how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. "Tapping the calendar opens": the Supernote Calendar app, another app, a note or a folder, or nothing.',
-    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start.',
+    how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. "When you tap the calendar": nothing, a shortcut (the Supernote Calendar app, another app, a note or a folder), or Daily notes: tap a day to open its note, or create it (in the folder and page style you choose; days other than today ask first).',
+    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start. Daily notes are found by name: a dot marks the days that have one; renaming a note, or changing the name format, means it isn\'t found any more.',
   },
   calc: {
     title: 'Calculator',

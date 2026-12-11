@@ -377,6 +377,47 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         }
     }
 
+    /** Create a folder and its parents. Resolves true if it exists afterwards. */
+    @ReactMethod
+    public void makeDir(String path, Promise promise) {
+        try {
+            File d = new File(path);
+            if (!d.exists()) d.mkdirs();
+            promise.resolve(d.isDirectory());
+        } catch (Exception e) {
+            promise.resolve(false);
+        }
+    }
+
+    /**
+     * Make a new notebook and open it, the way the Files app's New note button does:
+     * VIEW NoteInsidePagesActivity with the folder (file_path + currentPath), the
+     * name without ".note" (note_name), the page style (note_style: a system style
+     * name like style_white, or a template image path), note_mode (0 normal,
+     * 1 real-time recognition) and note_direction (true = landscape). Unlike
+     * PluginFileAPI.createNote this works when the Notes app is not open (that call
+     * fails with code 118 then). From SuperHubOne 1.2.3 (weedwhitesandwine), who
+     * verified it in inbox.apk on Chauvet 3.31.
+     */
+    @ReactMethod
+    public void newNoteInNotes(String folder, String name, String style, int mode, boolean landscape, Promise promise) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setComponent(new ComponentName("com.ratta.supernote.note", "com.ratta.supernote.note.view.NoteInsidePagesActivity"));
+            intent.putExtra("file_path", folder);
+            intent.putExtra("currentPath", folder);
+            intent.putExtra("note_mode", mode);
+            intent.putExtra("note_name", name);
+            intent.putExtra("note_direction", landscape);
+            intent.putExtra("note_style", style);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getReactApplicationContext().startActivity(intent);
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("NEWNOTE_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
     /** Copy src → dst (overwrites). Used to recreate a Picture element's backing PNG,
      *  which the note app deletes after save, before modifyElements repositions it. */
     @ReactMethod

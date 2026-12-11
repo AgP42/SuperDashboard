@@ -11,12 +11,18 @@ import {Image, Keyboard, Modal as RNModal, NativeModules, ScrollView, StyleSheet
 
 const KOFI_QR = require('../assets/kofi-qr.png');
 
+import {dailyName, DailyName} from './dates';
+import {myTemplates, systemTemplates, templateLabel} from './dailynotes';
 import {
   BLOCK_HEIGHTS,
   BlockHeight,
   blockHeightPx,
   BubbleMode,
+  calendarTap,
+  CalendarTap,
   ClockStyle,
+  DAILY_DEFAULT_FOLDER,
+  DailyNotes,
   DashboardConfig,
   DEFAULT_CONFIG,
   KeywordDisplay,
@@ -1655,11 +1661,80 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
 
 const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
 
+/** Calendar "Daily notes" settings: folder, file name format, page style. */
+function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
+  const d = zone.daily ?? {folder: DAILY_DEFAULT_FOLDER, name: 'iso' as DailyName};
+  const setD = (patch: Partial<DailyNotes>) =>
+    update(c => {
+      const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
+      z.daily = {...(z.daily ?? d), ...patch};
+      if (z.daily.template === undefined) delete z.daily.template;
+    });
+  const [styles, setStyles] = useState<{system: string[]; mine: string[]} | null>(null);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (picking && !styles) Promise.all([systemTemplates(), myTemplates()]).then(([system, mine]) => setStyles({system, mine}));
+  }, [picking, styles]);
+  const today = new Date();
+  const chip = (t: string | undefined, label: string) => {
+    const on = (d.template ?? 'style_white') === (t ?? 'style_white');
+    return (
+      <TouchableOpacity
+        key={t ?? 'white'}
+        style={[ui.choice, {marginRight: 6, marginBottom: 6, paddingVertical: 6, paddingHorizontal: 10}, on && ui.choiceOn]}
+        onPress={() => {
+          setD({template: t && t !== 'style_white' ? t : undefined});
+          setPicking(false);
+        }}>
+        <Text style={[ui.choiceText, {fontSize: 13}, on && ui.choiceTextOn]}>{label}</Text>
+      </TouchableOpacity>
+    );
+  };
+  return (
+    <View style={{marginTop: 4}}>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>
+        Tap a day to open its note. A day without a note gets one, created in the folder below (other days than today ask
+        first). Days that have a note show a dot.
+      </Text>
+      <Text style={ui.subLabel}>Folder</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {d.folder.replace('/storage/emulated/0/', '')}</Text>
+      <View style={ui.row}>
+        <Btn
+          small
+          label="Choose a folder…"
+          onPress={() => openModal({kind: 'shortcuts', foldersOnly: true, onDone: picks => picks[0] && setD({folder: picks[0].path.replace(/\/+$/, '')})})}
+        />
+      </View>
+      <Text style={ui.subLabel}>File name (changing it doesn't rename the notes already made)</Text>
+      <Seg
+        options={(['iso', 'iso-day', 'dmy'] as DailyName[]).map(f => ({v: f, label: dailyName(today, f, zone.locale)}))}
+        value={d.name}
+        onChange={v => setD({name: v as DailyName})}
+      />
+      <Text style={ui.subLabel}>Page style of a new note</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>{templateLabel(d.template)}</Text>
+      <View style={ui.row}>
+        <Btn small label={picking ? 'Close the list' : 'Choose a style…'} onPress={() => setPicking(p => !p)} />
+      </View>
+      {picking && !styles && <Text style={ui.empty}>loading…</Text>}
+      {picking && styles && (
+        <View>
+          <Text style={ui.subLabel}>Supernote styles</Text>
+          <View style={ui.row}>{styles.system.map(t => chip(t, templateLabel(t)))}</View>
+          {styles.mine.length > 0 && <Text style={ui.subLabel}>Your templates (images in MyStyle)</Text>}
+          {styles.mine.length > 0 && <View style={ui.row}>{styles.mine.map(t => chip(t, templateLabel(t)))}</View>}
+        </View>
+      )}
+    </View>
+  );
+}
+
 function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
   const set = (k: string, v: any) => update(c => void ((c.zones[i] as any)[k] = v));
   const link = zone.link;
+  const tap = calendarTap(zone);
   const linkText = !link
-    ? 'Nothing (the calendar is just for reading)'
+    ? 'No shortcut chosen yet'
     : link.kind === 'app'
       ? `▦ ${link.label || link.component} (app)`
       : `${link.kind === 'folder' ? '📁' : fileKindGlyph(link.path)} ${link.label || basename(link.path)}`;
@@ -1721,8 +1796,25 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
             );
           })}
         </View>
-        <Text style={ui.subLabel}>Tapping the calendar opens</Text>
-        <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>
+        <Text style={ui.subLabel}>When you tap the calendar</Text>
+        <Seg
+          options={[
+            {v: 'none', label: 'Nothing'},
+            {v: 'link', label: 'Open a shortcut'},
+            {v: 'daily', label: 'Daily notes'},
+          ]}
+          value={tap}
+          onChange={v =>
+            update(c => {
+              const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
+              z.tap = v as CalendarTap;
+              if (v === 'daily' && !z.daily) z.daily = {folder: DAILY_DEFAULT_FOLDER, name: 'iso'};
+            })
+          }
+        />
+        {tap === 'daily' && <DailyNotesEditor i={i} zone={zone} update={update} openModal={openModal} />}
+        {tap === 'link' && <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>}
+        {tap === 'link' && (
         <View style={ui.row}>
           <Btn small label="📅 Calendar app" onPress={() => set('link', {kind: 'app', label: CALENDAR_APP.label, component: CALENDAR_APP.component})} />
           <Btn
@@ -1744,8 +1836,8 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
               })
             }
           />
-          {link && <Btn small label="✕ Nothing" onPress={() => update(c => void delete (c.zones[i] as any).link)} />}
         </View>
+        )}
       </View>
       <View style={[ui.clockPreview, {minWidth: 260}]}>
         <Text style={[ui.subLabel, {marginTop: 0}]}>Preview</Text>

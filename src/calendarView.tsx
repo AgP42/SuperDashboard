@@ -2,7 +2,9 @@
  * The Calendar block's month view: shared by the dashboard block and the live
  * preview in Settings (like ClockFace). Always 6 rows, so the block keeps its
  * height from month to month. ◀ ▶ browse months; the title jumps back to today.
- * When `onOpen` is set (the block has a link), tapping the grid calls it.
+ * When `onOpen` is set (the block has a link), tapping the grid calls it. With
+ * `onDay` (Daily notes), each day is its own tap target, and `hasNote` puts a
+ * dot under the days that already have a note.
  *
  * e-ink: no per-minute tick; it only re-renders when the day changes (checked on
  * each dashboard open via `nonce`) or when the user browses.
@@ -30,6 +32,10 @@ export interface MonthViewProps {
   font?: string;
   /** Tap on the grid → open the block's link. */
   onOpen?: () => void;
+  /** Daily notes: each day is its own tap target (overrides onOpen). */
+  onDay?: (d: Date) => void;
+  /** Daily notes: days that already have a note get a dot under the number. */
+  hasNote?: (d: Date) => boolean;
   /** Changes on each dashboard (re)open: re-reads "today" so a view left open overnight moves on. */
   nonce?: number;
 }
@@ -104,8 +110,20 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
                 {d.date.getDate()}
               </Text>
             );
-            return (
-              <View key={ci} style={{flex: 1, alignItems: 'center', justifyContent: 'center'}}>
+            const dot = p.hasNote?.(d.date) ? (
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  width: Math.round(4 * s),
+                  height: Math.round(4 * s),
+                  borderRadius: 3 * s,
+                  backgroundColor: d.inMonth ? INK : FAINT,
+                }}
+              />
+            ) : null;
+            const cell = (
+              <>
                 {isToday && p.today !== 'underline' ? (
                   <View
                     style={{
@@ -123,6 +141,17 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
                 ) : (
                   txt
                 )}
+                {dot}
+              </>
+            );
+            const cellStyle = {flex: 1, height: cellH, alignItems: 'center', justifyContent: 'center'} as const;
+            return p.onDay ? (
+              <TouchableOpacity key={ci} style={cellStyle} activeOpacity={0.5} onPress={() => p.onDay!(d.date)}>
+                {cell}
+              </TouchableOpacity>
+            ) : (
+              <View key={ci} style={cellStyle}>
+                {cell}
               </View>
             );
           })}
@@ -149,7 +178,7 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
         </TouchableOpacity>
         {arrow('▶', 1)}
       </View>
-      {p.onOpen ? (
+      {p.onOpen && !p.onDay ? (
         <TouchableOpacity onPress={p.onOpen} activeOpacity={0.6}>
           {grid}
         </TouchableOpacity>

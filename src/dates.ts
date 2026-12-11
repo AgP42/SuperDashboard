@@ -135,3 +135,30 @@ export function monthTitle(year: number, month: number, locale?: string): string
   if (!s || /^\d+[/.-]/.test(s)) s = `${EN_MONTHS[month]} ${year}`;
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Daily-note file name formats (Calendar block, "Daily notes" tap mode). A closed
+ *  list on purpose: the name is the only link between a day and its note. */
+export type DailyName = 'iso' | 'iso-day' | 'dmy';
+
+/** Short weekday name in `locale` ("Mon", "Lun"), English if Intl is missing. */
+export function shortDayName(d: Date, locale?: string): string {
+  let name = '';
+  try {
+    name = d.toLocaleDateString(locale || undefined, {weekday: 'short'});
+  } catch {
+    /* fall through */
+  }
+  if (!name || /\d/.test(name)) name = EN_DAYS[d.getDay()].slice(0, 3);
+  name = name.replace(/\.$/, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** A day's note name, without ".note": 2026-12-14 · 2026-12-14 Mon · 14-12-2026. */
+export function dailyName(d: Date, fmt: DailyName, locale?: string): string {
+  const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  if (fmt === 'iso-day') return `${iso} ${shortDayName(d, locale)}`;
+  if (fmt === 'dmy') return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
+  return iso;
+}

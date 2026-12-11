@@ -10,6 +10,17 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.5.1 — 2026-12-11
+
+### New
+- **Calendar: daily notes.** A new choice for **When you tap the calendar**: **Daily notes**. Tap a day
+  to open its note; a day without one gets a new note, in the folder and page style you choose (past
+  and future days ask first). Days that have a note show a dot. Note names: 2026-12-14,
+  2026-12-14 Mon or 14-12-2026. Note creation comes from
+  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
+
+---
+
 ## v2.5.0 — 2026-12-11
 
 ### Improved

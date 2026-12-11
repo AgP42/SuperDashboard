@@ -6,7 +6,7 @@
 import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
-import {blockHeightPx, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
+import {blockHeightPx, calendarTap, DAILY_DEFAULT_FOLDER, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
 import {openFile, openFileAtPage, openFolder, launchApp} from './open';
 import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
@@ -19,6 +19,8 @@ import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildI
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
+import {dailyName} from './dates';
+import {dailyNoteNames, openDailyNote} from './dailynotes';
 import {Calculator, deviceDecimal} from './calculator';
 import {Clip, listClips, deleteClip, setClipDone, setClipKind, reanchorClip, setClipLabels, allClipLabels, updateClipSource} from './clips';
 import {pasteClip} from './paste';
@@ -361,9 +363,22 @@ function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link
 }
 function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'calendar'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const link = zone.link;
+  const tap = calendarTap(zone);
+  const daily = tap === 'daily' ? zone.daily ?? {folder: DAILY_DEFAULT_FOLDER, name: 'iso' as const} : null;
+  // Daily notes: which days already have a note (one listing of the folder,
+  // shared cache; nothing at all in the other tap modes).
+  const [names, setNames] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!daily) return;
+    dailyNoteNames(daily.folder).then(setNames).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, daily?.folder]);
+  const hasNote = daily ? (d: Date) => names.has(`${dailyName(d, daily.name, zone.locale)}.note`) : undefined;
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calendar')}>
       <MonthView
+        onDay={daily ? d => void openDailyNote(d, daily, zone.locale, names) : undefined}
+        hasNote={hasNote}
         weekStart={zone.weekStart ?? 'auto'}
         weekNum={zone.weekNum ?? 'off'}
         locale={zone.locale}
@@ -374,7 +389,7 @@ function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'cal
         s={ts.s}
         font={ts.font}
         nonce={nonce}
-        onOpen={link ? () => openCalendarLink(link) : undefined}
+        onOpen={tap === 'link' && link ? () => openCalendarLink(link) : undefined}
       />
     </ZoneFrame>
   );

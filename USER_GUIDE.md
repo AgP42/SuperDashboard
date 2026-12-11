@@ -390,8 +390,13 @@ block keeps the same height every month.
 - **Day names** one letter or short name; **Today** filled, circle or underlined; **Weekends** grey or
   not; **Days of the previous / next month** shown in grey or hidden.
 - **Region format** sets the month and day names (and the "Auto" week start).
-- **Tapping the calendar opens**: the Supernote **Calendar app**, **another app**, **a note or a
-  folder** (for a planner or journal), or nothing.
+- **When you tap the calendar**: **Nothing**, **Open a shortcut** (the Supernote **Calendar app**,
+  **another app**, **a note or a folder**, for a planner or journal), or **Daily notes**.
+- **Daily notes**: tap a day to open its note. A day without a note gets a new one, in the folder you
+  choose (`Note/Daily` by default), with the page style you choose; for a day other than today you're
+  asked first. Days that already have a note show a dot. The note is found by its name: pick
+  **2026-12-14**, **2026-12-14 Mon** or **14-12-2026**. Changing the format, or renaming a note, doesn't
+  rename anything, so those notes aren't found any more.
 
 | The Calendar block | Its configuration |
 |---|---|

@@ -8,7 +8,7 @@
 import {NativeModules} from 'react-native';
 
 import {AppItem} from './apps';
-import type {WeekNum} from './dates';
+import type {DailyName, WeekNum} from './dates';
 import {setPerfEnabled} from './perf';
 
 const {DashboardNative} = NativeModules;
@@ -57,6 +57,24 @@ export type WeekStart = 'auto' | 'mon' | 'sun' | 'sat';
 
 /** What tapping the Calendar block opens: nothing, an app, or a note/folder (a shortcut). */
 export type CalendarLink = ShortcutItem | {kind: 'app'; label: string; component: string};
+
+/** What a tap on the Calendar block does: nothing, open its `link`, or open /
+ *  create the note of the day tapped ("Daily notes"). */
+export type CalendarTap = 'none' | 'link' | 'daily';
+
+/** Daily notes: where they live, how they're named, the page style of a new one
+ *  (a Supernote style name such as style_white, or a template image path). */
+export interface DailyNotes {
+  folder: string;
+  name: DailyName;
+  template?: string;
+}
+export const DAILY_DEFAULT_FOLDER = '/storage/emulated/0/Note/Daily';
+
+/** The tap mode in force: an explicit `tap`, else the pre-2.5.1 behaviour (the link if any). */
+export function calendarTap(z: {tap?: CalendarTap; link?: CalendarLink}): CalendarTap {
+  return z.tap ?? (z.link ? 'link' : 'none');
+}
 
 /** An extra clock face: a label + a whole/half-hour offset from the device's
  *  local time (the user dials it in with +/- buttons). */
@@ -185,8 +203,12 @@ export type Zone = ZoneCommon &
         weekendGrey?: boolean;
         /** Show the neighbouring months' days in grey (else blank). */
         otherMonths?: boolean;
-        /** Opened when the calendar is tapped; absent = tapping does nothing. */
+        /** Opened when the calendar is tapped (tap mode 'link'). */
         link?: CalendarLink;
+        /** Tap mode; absent = 'link' when a link is set, else 'none'. */
+        tap?: CalendarTap;
+        /** Settings of the 'daily' tap mode. */
+        daily?: DailyNotes;
       }
     | {
         type: 'calc';
@@ -513,6 +535,15 @@ function normalizeZone(z: any): Zone {
       if (okLink) out.link = {...l, label: typeof l.label === 'string' ? l.label : ''};
       else delete out.link;
       if (out.link?.kind === 'note-page' && typeof out.link.page !== 'number') out.link.kind = 'note-last';
+      if (!['none', 'link', 'daily'].includes(z.tap)) delete out.tap;
+      const dn = z.daily;
+      if (dn && typeof dn === 'object') {
+        out.daily = {
+          folder: typeof dn.folder === 'string' && dn.folder ? dn.folder.replace(/\/+$/, '') : DAILY_DEFAULT_FOLDER,
+          name: ['iso', 'iso-day', 'dmy'].includes(dn.name) ? dn.name : 'iso',
+          ...(typeof dn.template === 'string' && dn.template ? {template: dn.template} : {}),
+        };
+      } else delete out.daily;
       return out;
     }
     case 'calc':
