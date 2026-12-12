@@ -3,7 +3,7 @@
  * A `theme` (ledger / boxed / airy) controls the visual shell via ZoneFrame;
  * the list bodies are shared. Stars & keywords use a per-session cache.
  */
-import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
 import {blockHeightPx, calendarTap, DAILY_DEFAULT_FOLDER, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
@@ -19,9 +19,9 @@ import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildI
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
-import {dailyName} from './dates';
-import {dailyNoteNames, openDailyNote} from './dailynotes';
+import {dailyKey, dailyNoteNames, openDailyNote} from './dailynotes';
 import {Calculator, deviceDecimal} from './calculator';
+import {QuickCreateButtons} from './quickcreate';
 import {Clip, listClips, deleteClip, setClipDone, setClipKind, reanchorClip, setClipLabels, allClipLabels, updateClipSource} from './clips';
 import {pasteClip} from './paste';
 import {resolveClipTarget, pageIdAt} from './notepage';
@@ -83,6 +83,7 @@ const DEFAULT_TITLES: Partial<Record<Zone['type'], string>> = {
   toc: 'Contents',
   calendar: 'Calendar',
   calc: 'Calculator',
+  quick: 'Quick create',
 };
 function collapsedTitle(zone: Zone): string {
   return zoneTitle(zone.title, DEFAULT_TITLES[zone.type] ?? '');
@@ -164,6 +165,12 @@ export function ZoneView({
         return <CalendarZone zone={zone} theme={theme} ts={ts} nonce={nonce} />;
       case 'calc':
         return <CalcZone zone={zone} theme={theme} ts={ts} />;
+      case 'quick':
+        return (
+          <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Quick create')}>
+            <QuickCreateButtons presets={zone.presets} display={zone.display ?? 'icons'} s={ts.s} font={ts.font} />
+          </ZoneFrame>
+        );
       case 'spacer':
         return <View style={{height: blockHeightPx(zone)}} />;
     }
@@ -365,20 +372,27 @@ function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'cal
   const link = zone.link;
   const tap = calendarTap(zone);
   const daily = tap === 'daily' ? zone.daily ?? {folder: DAILY_DEFAULT_FOLDER, name: 'iso' as const} : null;
-  // Daily notes: which days already have a note (one listing of the folder,
-  // shared cache; nothing at all in the other tap modes).
+  // Daily notes: which days already have a note. One listing of the folder
+  // (shared cache), or by month the shown month's folder and its neighbours';
+  // nothing at all in the other tap modes.
   const [names, setNames] = useState<Set<string>>(() => new Set());
+  const [shown, setShown] = useState<number>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime());
+  const onMonth = useCallback((first: Date) => setShown(first.getTime()), []);
+  const byMonth = !!daily?.byMonth;
   useEffect(() => {
     if (!daily) return;
-    dailyNoteNames(daily.folder).then(setNames).catch(() => {});
+    const f = new Date(shown);
+    const months = byMonth ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
+    dailyNoteNames(daily, months).then(setNames).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, daily?.folder]);
-  const hasNote = daily ? (d: Date) => names.has(`${dailyName(d, daily.name, zone.locale)}.note`) : undefined;
+  }, [nonce, daily?.folder, byMonth, byMonth ? shown : 0]);
+  const hasNote = daily ? (d: Date) => names.has(dailyKey(d, daily, zone.locale)) : undefined;
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calendar')}>
       <MonthView
         onDay={daily ? d => void openDailyNote(d, daily, zone.locale, names) : undefined}
         hasNote={hasNote}
+        onMonth={daily ? onMonth : undefined}
         weekStart={zone.weekStart ?? 'auto'}
         weekNum={zone.weekNum ?? 'off'}
         locale={zone.locale}

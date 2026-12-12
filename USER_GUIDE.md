@@ -396,7 +396,8 @@ block keeps the same height every month.
   choose (`Note/Daily` by default), with the page style you choose; for a day other than today you're
   asked first. Days that already have a note show a dot. The note is found by its name: pick
   **2026-12-14**, **2026-12-14 Mon** or **14-12-2026**. Changing the format, or renaming a note, doesn't
-  rename anything, so those notes aren't found any more.
+  rename anything, so those notes aren't found any more. **One folder per month** files each note in a
+  sub-folder such as `Note/Daily/2026_12`.
 
 | The Calendar block | Its configuration |
 |---|---|
@@ -420,7 +421,42 @@ not PDFs.
 |---|---|
 | ![Calculator module](docs/img/mod-calc.png) | ![Calculator config](docs/img/calc-config.png) |
 
-### 4.16 ▭ Empty
+### 4.16 ✚ Quick create
+
+**What it does:** big buttons that each make a new **note**, **Atelier drawing** or **typed document**
+(`.docx`) in its own folder, named the way you choose: a "Daily", a "Meeting", a "Sketch"…
+**How to use it:** tap a button. For a note or a document, a small window shows the proposed **name**
+(change it if you like) and the **folder** (**Change folder** picks another one, for this file only);
+then **Create**. The Notes app (or the document editor) opens on the new file. For a drawing, Atelier's
+own "new drawing" screen opens in the folder: Atelier asks for the name and the canvas size.
+**How to configure:** **Layout** Icons (big tiles, the default), List or Inline. **＋ Note**,
+**＋ Drawing** and **＋ Document** add a button; **🔧** sets it up, **▲ ▼** move it, **✕** removes it.
+Each button has:
+- a **Label** and an **Icon** (or none);
+- what it **Makes**: note, Atelier drawing or document;
+- its **Folder**, and optionally **a folder per month** (`…/Meetings/2026_12`), made when needed;
+- for a note or a document, its **Name**, with tags filled in when you tap:
+
+| Tag | Gives | Example |
+|---|---|---|
+| `{stamp}` | the Supernote's own default name (the default) | 20261211_220039 |
+| `{date}` | year-month-day | 2026-12-11 |
+| `{time}` | hours and minutes | 2200 |
+| `{day}` | short weekday, in the device's language | Fri |
+| `{week}` | ISO week number | W50 |
+| `{folder}` | the button's folder name (not the month folder) | Meetings management |
+
+- for a note: its **page style** (a Supernote style or one of your templates in MyStyle),
+  **handwriting recognition** (off or real-time) and **orientation**;
+- **On tap**: confirm the name and folder first, or create right away;
+- **If the name is already taken**: open that file (handy for one note a day, named `{date}`) or make
+  another, "name (2)".
+
+**Good to know:** the block reads nothing until you tap it. Characters a file name can't hold
+(`/ \ : * ? " < > |`) become `_`. Note and document creation come from
+[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
+
+### 4.17 ▭ Empty
 
 **What it does:** a blank block that reserves vertical space, pushes the blocks below it down, and
 lines the columns up with one another.

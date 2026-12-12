@@ -91,7 +91,13 @@ export const HELP: Record<string, HelpEntry> = {
     title: 'Calendar',
     what: 'This month at a glance: today marked, weekends greyed, optional week numbers. ◀ ▶ browse the months; tap the month name to come back to today.',
     how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. "When you tap the calendar": nothing, a shortcut (the Supernote Calendar app, another app, a note or a folder), or Daily notes: tap a day to open its note, or create it (in the folder and page style you choose; days other than today ask first).',
-    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start. Daily notes are found by name: a dot marks the days that have one; renaming a note, or changing the name format, means it isn\'t found any more.',
+    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start. Daily notes are found by name: a dot marks the days that have one; renaming a note, or changing the name format, means it isn\'t found any more. "One folder per month" files each note in a sub-folder such as 2026_12.',
+  },
+  quick: {
+    title: 'Quick create',
+    what: 'Big buttons that each make a new note, Atelier drawing or typed document (.docx) in its own folder, named the way you choose: a "Daily", a "Meeting", a "Sketch"…',
+    how: 'Add a button with ＋ Note, ＋ Drawing or ＋ Document, then 🔧 to set it up: label, icon, folder (optionally one sub-folder per month, such as 2026_12) and name. The name can use {stamp} (20261211_220039, the Supernote\'s own default), {date} (2026-12-11), {time} (2200), {day} (Fri), {week} (W50) and {folder} (the folder\'s name). A note also has its page style, handwriting recognition and orientation. A tap shows the name and folder: change either (Change folder), then Create; or set the button to create right away. Layout: Icons, List or Inline.',
+    good: 'A drawing opens Atelier\'s own "new drawing" screen in the folder: Atelier asks for the name and the canvas size. If the name is already taken, the button opens that file (handy for a note of the day) or makes "name (2)": your choice per button. The block reads nothing until you tap it.',
   },
   calc: {
     title: 'Calculator',

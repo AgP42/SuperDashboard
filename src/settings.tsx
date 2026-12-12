@@ -11,7 +11,7 @@ import {Image, Keyboard, Modal as RNModal, NativeModules, ScrollView, StyleSheet
 
 const KOFI_QR = require('../assets/kofi-qr.png');
 
-import {dailyName, DailyName} from './dates';
+import {dailyName, DailyName, fillName, monthFolder} from './dates';
 import {myTemplates, systemTemplates, templateLabel} from './dailynotes';
 import {
   BLOCK_HEIGHTS,
@@ -21,12 +21,15 @@ import {
   calendarTap,
   CalendarTap,
   ClockStyle,
+  CreateKind,
+  CreatePreset,
   DAILY_DEFAULT_FOLDER,
   DailyNotes,
   DashboardConfig,
   DEFAULT_CONFIG,
   KeywordDisplay,
   loadConfig,
+  newPreset,
   NoteSort,
   RECENT_DEFAULT,
   RECENT_MAX,
@@ -438,7 +441,7 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
   );
 }
 
-const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc'];
+const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'quick'];
 
 /** Icon + name for a placed block in the canvas. */
 function blockLabel(z: Zone): string {
@@ -677,6 +680,7 @@ function ZoneContentEditor({
       {z.type === 'relay' && <RelayEditor i={i} zone={z} update={update} />}
       {z.type === 'calendar' && <CalendarEditor i={i} zone={z} update={update} openModal={openModal} />}
       {z.type === 'calc' && <CalcEditor i={i} zone={z} update={update} />}
+      {z.type === 'quick' && <QuickCreateEditor i={i} zone={z} update={update} openModal={openModal} />}
       {showHeight && <HeightRow i={i} zone={z} update={update} vmode={vmode} />}
       {columns > 1 && (
         <View>
@@ -1548,6 +1552,7 @@ function newZone(type: Zone['type']): Zone {
   if (type === 'relay') return {type, title: 'Relay tasks', groupBy: 'due', showDetail: false};
   if (type === 'calendar') return {type, title: 'Calendar', weekStart: 'auto', weekNum: 'off', dayNames: 'letter', today: 'fill', weekendGrey: true, otherMonths: true};
   if (type === 'calc') return {type, title: 'Calculator', decimal: 'auto'};
+  if (type === 'quick') return {type, title: 'Quick create', display: 'icons', presets: [newPreset('note')]};
   return {type: 'apps', title: 'Apps', apps: []};
 }
 
@@ -1670,26 +1675,7 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
       z.daily = {...(z.daily ?? d), ...patch};
       if (z.daily.template === undefined) delete z.daily.template;
     });
-  const [styles, setStyles] = useState<{system: string[]; mine: string[]} | null>(null);
-  const [picking, setPicking] = useState(false);
-  useEffect(() => {
-    if (picking && !styles) Promise.all([systemTemplates(), myTemplates()]).then(([system, mine]) => setStyles({system, mine}));
-  }, [picking, styles]);
   const today = new Date();
-  const chip = (t: string | undefined, label: string) => {
-    const on = (d.template ?? 'style_white') === (t ?? 'style_white');
-    return (
-      <TouchableOpacity
-        key={t ?? 'white'}
-        style={[ui.choice, {marginRight: 6, marginBottom: 6, paddingVertical: 6, paddingHorizontal: 10}, on && ui.choiceOn]}
-        onPress={() => {
-          setD({template: t && t !== 'style_white' ? t : undefined});
-          setPicking(false);
-        }}>
-        <Text style={[ui.choiceText, {fontSize: 13}, on && ui.choiceTextOn]}>{label}</Text>
-      </TouchableOpacity>
-    );
-  };
   return (
     <View style={{marginTop: 4}}>
       <Text style={[ui.itemText, {marginBottom: 6}]}>
@@ -1711,10 +1697,48 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
         value={d.name}
         onChange={v => setD({name: v as DailyName})}
       />
+      <Text style={ui.subLabel}>Folders</Text>
+      <Seg
+        options={[
+          {v: 'off', label: 'All in this folder'},
+          {v: 'on', label: `One folder per month (${monthFolder('', today).substring(1)})`},
+        ]}
+        value={d.byMonth ? 'on' : 'off'}
+        onChange={v => setD({byMonth: v === 'on' ? true : undefined})}
+      />
+      <StylePicker value={d.template} onChange={t => setD({template: t})} />
+    </View>
+  );
+}
+
+/** Page style of a new note: the Supernote's styles, then the user's own
+ *  templates (images in MyStyle), listed only when opened (it reads folders). */
+function StylePicker({value, onChange}: {value?: string; onChange: (t: string | undefined) => void}) {
+  const [styles, setStyles] = useState<{system: string[]; mine: string[]} | null>(null);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (picking && !styles) Promise.all([systemTemplates(), myTemplates()]).then(([system, mine]) => setStyles({system, mine}));
+  }, [picking, styles]);
+  const chip = (t: string, label: string) => {
+    const on = (value ?? 'style_white') === t;
+    return (
+      <TouchableOpacity
+        key={t}
+        style={[ui.choice, {marginRight: 6, marginBottom: 6, paddingVertical: 6, paddingHorizontal: 10}, on && ui.choiceOn]}
+        onPress={() => {
+          onChange(t !== 'style_white' ? t : undefined);
+          setPicking(false);
+        }}>
+        <Text style={[ui.choiceText, {fontSize: 13}, on && ui.choiceTextOn]}>{label}</Text>
+      </TouchableOpacity>
+    );
+  };
+  return (
+    <View>
       <Text style={ui.subLabel}>Page style of a new note</Text>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>{templateLabel(d.template)}</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>{templateLabel(value)}</Text>
       <View style={ui.row}>
-        <Btn small label={picking ? 'Close the list' : 'Choose a style…'} onPress={() => setPicking(p => !p)} />
+        <Btn small label={picking ? 'Close the list' : 'Choose a style…'} onPress={() => setPicking(x => !x)} />
       </View>
       {picking && !styles && <Text style={ui.empty}>loading…</Text>}
       {picking && styles && (
@@ -1723,6 +1747,208 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
           <View style={ui.row}>{styles.system.map(t => chip(t, templateLabel(t)))}</View>
           {styles.mine.length > 0 && <Text style={ui.subLabel}>Your templates (images in MyStyle)</Text>}
           {styles.mine.length > 0 && <View style={ui.row}>{styles.mine.map(t => chip(t, templateLabel(t)))}</View>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A one-line text setting: saves as you type (debounced) and on Done / tap
+ *  away, like the block title (handwriting converted to text may not fire Done). */
+function TextField({value, onSave}: {value: string; onSave: (t: string) => void}) {
+  const [t, setT] = useState(value);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setT(value);
+  }, [value]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clear = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => clear, []);
+  return (
+    <TextInput
+      style={[ui.titleInput, {marginBottom: 6}]}
+      value={t}
+      onChangeText={n => {
+        setT(n);
+        clear();
+        timer.current = setTimeout(() => onSave(n), 700);
+      }}
+      onFocus={() => {
+        focused.current = true;
+      }}
+      onEndEditing={() => {
+        focused.current = false;
+        clear();
+        onSave(t);
+      }}
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType="done"
+      blurOnSubmit
+    />
+  );
+}
+
+const KIND_NAMES: Record<CreateKind, string> = {note: 'note', drawing: 'Atelier drawing', doc: 'document (.docx)'};
+/** Symbols offered for a Quick create button (from the block-icon catalogue). */
+const CREATE_ICON_CHOICES = ['✎', '✏', '✒', '▤', '✿', '✉', '☕', '★', '◷', '⚑', '☐', '⌂', '●', '◆'];
+const NAME_TAGS = ['{stamp}', '{date}', '{time}', '{day}', '{week}', '{folder}'];
+
+/** Quick create: the block's buttons (＋ ▲ ▼ ✕ 🔧) and their layout. */
+function QuickCreateEditor({i, zone, update, openModal}: EditorProps<'quick'>) {
+  const [open, setOpen] = useState<number | null>(null);
+  const setP = (j: number, patch: Partial<CreatePreset>) =>
+    update(c => {
+      const z = c.zones[i] as Extract<Zone, {type: 'quick'}>;
+      const p: any = {...z.presets[j], ...patch};
+      for (const k of Object.keys(patch)) if ((patch as any)[k] === undefined) delete p[k];
+      z.presets[j] = p;
+    });
+  return (
+    <View>
+      <Text style={ui.subLabel}>Layout</Text>
+      <Seg
+        options={[{v: 'icons', label: 'Icons'}, {v: 'list', label: 'List'}, {v: 'inline', label: 'Inline'}]}
+        value={zone.display ?? 'icons'}
+        onChange={v => update(c => void ((c.zones[i] as any).display = v))}
+      />
+      <Text style={ui.subLabel}>Buttons (🔧 to set one up)</Text>
+      {zone.presets.map((p, j) => (
+        <View key={j}>
+          <View style={ui.itemRow}>
+            <Text style={ui.itemText}>
+              {p.icon ? p.icon + ' ' : ''}
+              {p.label} <Text style={ui.zoneMeta}>· {KIND_NAMES[p.kind]}</Text>
+            </Text>
+            <View style={ui.zoneRowBtns}>
+              <Mini label={open === j ? '▴' : '🔧'} onPress={() => setOpen(o => (o === j ? null : j))} />
+              <Mini
+                label="▲"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => moveItem((c.zones[i] as any).presets, j, -1));
+                }}
+              />
+              <Mini
+                label="▼"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => moveItem((c.zones[i] as any).presets, j, 1));
+                }}
+              />
+              <Mini
+                label="✕"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => void (c.zones[i] as any).presets.splice(j, 1));
+                }}
+              />
+            </View>
+          </View>
+          {open === j && <PresetEditor p={p} set={patch => setP(j, patch)} openModal={openModal} />}
+        </View>
+      ))}
+      <View style={[ui.row, {marginTop: 6}]}>
+        {(['note', 'drawing', 'doc'] as CreateKind[]).map(k => (
+          <Btn
+            key={k}
+            small
+            label={`＋ ${k === 'note' ? 'Note' : k === 'drawing' ? 'Drawing' : 'Document'}`}
+            onPress={() => {
+              setOpen(zone.presets.length);
+              update(c => void (c.zones[i] as any).presets.push(newPreset(k)));
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** One Quick create button's settings. Only what applies to its kind shows:
+ *  Atelier asks for a drawing's name and canvas itself. */
+function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partial<CreatePreset>) => void; openModal: (m: Modal) => void}) {
+  const now = new Date();
+  const ext = p.kind === 'doc' ? '.docx' : '.note';
+  const where = (p.byMonth ? monthFolder(p.folder, now) : p.folder).replace('/storage/emulated/0/', '');
+  return (
+    <View style={{borderLeftWidth: 2, borderColor: '#000000', paddingLeft: 10, marginBottom: 10}}>
+      <Text style={ui.subLabel}>Label</Text>
+      <TextField value={p.label} onSave={t => set({label: t.trim()})} />
+      <Text style={ui.subLabel}>Icon</Text>
+      <Seg options={[...CREATE_ICON_CHOICES.map(c => ({v: c, label: c})), {v: '', label: 'None'}]} value={p.icon} onChange={v => set({icon: v})} />
+      <Text style={ui.subLabel}>Makes</Text>
+      <Seg
+        options={(['note', 'drawing', 'doc'] as CreateKind[]).map(k => ({v: k, label: KIND_NAMES[k]}))}
+        value={p.kind}
+        onChange={v => set({kind: v as CreateKind})}
+      />
+      <Text style={ui.subLabel}>Folder</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {where}</Text>
+      <View style={ui.row}>
+        <Btn
+          small
+          label="Choose a folder…"
+          onPress={() => openModal({kind: 'shortcuts', foldersOnly: true, onDone: picks => picks[0] && set({folder: picks[0].path.replace(/\/+$/, '')})})}
+        />
+      </View>
+      <Seg
+        options={[
+          {v: 'off', label: 'In this folder'},
+          {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
+        ]}
+        value={p.byMonth ? 'on' : 'off'}
+        onChange={v => set({byMonth: v === 'on' ? true : undefined})}
+      />
+      {p.kind === 'drawing' ? (
+        <Text style={[ui.itemText, {marginTop: 6}]}>
+          A tap opens Atelier's “new drawing” screen in this folder: Atelier asks for the name and the canvas size.
+        </Text>
+      ) : (
+        <View>
+          <Text style={ui.subLabel}>Name</Text>
+          <TextField value={p.name} onSave={t => set({name: t.trim() || '{stamp}'})} />
+          <View style={ui.row}>
+            {NAME_TAGS.map(tag => (
+              <Mini key={tag} label={tag} onPress={() => set({name: `${p.name}${p.name.endsWith(' ') || !p.name ? '' : ' '}${tag}`})} />
+            ))}
+          </View>
+          <Text style={[ui.itemText, {marginBottom: 6}]}>
+            Now: {fillName(p.name, now, undefined, p.folder)}
+            {ext}
+          </Text>
+          {p.kind === 'note' && (
+            <View>
+              <StylePicker value={p.template} onChange={t => set({template: t})} />
+              <Text style={ui.subLabel}>Handwriting recognition</Text>
+              <Seg
+                options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'Real-time'}]}
+                value={p.recognition ? 'on' : 'off'}
+                onChange={v => set({recognition: v === 'on' ? true : undefined})}
+              />
+              <Text style={ui.subLabel}>Orientation</Text>
+              <Seg
+                options={[{v: 'p', label: 'Portrait'}, {v: 'l', label: 'Landscape'}]}
+                value={p.landscape ? 'l' : 'p'}
+                onChange={v => set({landscape: v === 'l' ? true : undefined})}
+              />
+            </View>
+          )}
+          <Text style={ui.subLabel}>On tap</Text>
+          <Seg
+            options={[{v: 'ask', label: 'Confirm the name and folder'}, {v: 'direct', label: 'Create right away'}]}
+            value={p.ask === false ? 'direct' : 'ask'}
+            onChange={v => set({ask: v === 'direct' ? false : undefined})}
+          />
+          <Text style={ui.subLabel}>If the name is already taken</Text>
+          <Seg
+            options={[{v: 'open', label: 'Open that file'}, {v: 'another', label: 'Make another, “(2)”'}]}
+            value={p.ifExists ?? 'open'}
+            onChange={v => set({ifExists: v === 'another' ? 'another' : undefined})}
+          />
         </View>
       )}
     </View>

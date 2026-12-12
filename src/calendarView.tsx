@@ -36,6 +36,9 @@ export interface MonthViewProps {
   onDay?: (d: Date) => void;
   /** Daily notes: days that already have a note get a dot under the number. */
   hasNote?: (d: Date) => boolean;
+  /** Called with the first day of the month shown, on mount and on ◀ ▶ (Daily
+   *  notes by month read that month's folder). */
+  onMonth?: (first: Date) => void;
   /** Changes on each dashboard (re)open: re-reads "today" so a view left open overnight moves on. */
   nonce?: number;
 }
@@ -64,6 +67,10 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
   const rows = useMemo(() => monthGrid(y, m, start, p.weekNum), [y, m, start, p.weekNum]);
   const heads = useMemo(() => weekdayHeaders(p.locale, start, p.dayNames), [p.locale, start, p.dayNames]);
   const title = monthTitle(y, m, p.locale);
+  const onMonth = p.onMonth;
+  useEffect(() => {
+    onMonth?.(new Date(y, m, 1));
+  }, [y, m, onMonth]);
 
   const s = p.s;
   const ff = p.font ? {fontFamily: p.font} : null;

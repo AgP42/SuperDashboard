@@ -162,3 +162,37 @@ export function dailyName(d: Date, fmt: DailyName, locale?: string): string {
   if (fmt === 'dmy') return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
   return iso;
 }
+
+/** The month folder a file goes into when "by month" is on: `<folder>/2026_12`. */
+export function monthFolder(folder: string, d: Date): string {
+  return `${folder.replace(/\/+$/, '')}/${d.getFullYear()}_${pad2(d.getMonth() + 1)}`;
+}
+
+/** Characters a Supernote file name can't hold. */
+const BAD_NAME_CHARS = /[/\\:*?"<>|]/g;
+
+/**
+ * A Quick create name format filled in for `d`:
+ *  {stamp} 20261211_220039 (the Supernote's own default) · {date} 2026-12-11 ·
+ *  {time} 2200 · {day} Fri · {week} W50 · {folder} the preset's folder name
+ *  (not the month sub-folder). An unknown {tag} is left as typed, so a typo
+ *  shows in the name. Characters a file name can't hold become "_"; an empty
+ *  result falls back to {stamp}.
+ */
+export function fillName(format: string, d: Date, locale?: string, folder?: string): string {
+  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const time = `${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+  const stamp = `${date.replace(/-/g, '')}_${time}${pad2(d.getSeconds())}`;
+  const folderName = (folder ?? '').replace(/\/+$/, '').split('/').pop() ?? '';
+  const tags: Record<string, string> = {
+    stamp,
+    date,
+    time,
+    day: shortDayName(d, locale),
+    week: `W${pad2(isoWeek(d))}`,
+    folder: folderName,
+  };
+  const out = format.replace(/\{(\w+)\}/g, (m, k: string) => tags[k.toLowerCase()] ?? m);
+  const clean = out.replace(BAD_NAME_CHARS, '_').trim();
+  return clean || stamp;
+}

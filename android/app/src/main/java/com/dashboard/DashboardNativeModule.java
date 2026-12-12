@@ -418,6 +418,52 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
         }
     }
 
+    /**
+     * Open Atelier's own "new drawing" screen in `folder`, the way the Files app's
+     * New drawing button does (read off a Manta, Atelier 1.1.100): VIEW its
+     * MainActivity with currentPath = the folder and type = "create". Atelier then
+     * asks for the name and the canvas size itself; it ignores a file_path name.
+     */
+    @ReactMethod
+    public void newDrawing(String folder, Promise promise) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setComponent(new ComponentName("com.ratta.supernote.paint", "com.ratta.paint.MainActivity"));
+            intent.putExtra("currentPath", folder);
+            intent.putExtra("type", "create");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getReactApplicationContext().startActivity(intent);
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("NEWDRAWING_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Make a new typed document at `path` (a .docx) and open it in the Supernote's
+     * document editor, the way the Files app's New document button does: VIEW
+     * DocEditorActivity with file_path = the file, currentPath = its folder and
+     * type = "create". The activity isn't exported, but the plugin host runs as
+     * the system user, like the Files app. From SuperHubOne 1.2.3 by
+     * weedwhitesandwine (which names the file .doc; the Files app uses .docx).
+     */
+    @ReactMethod
+    public void newTypedDocument(String path, Promise promise) {
+        try {
+            File f = new File(path);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setComponent(new ComponentName("com.supernote.document", "com.supernote.document.smartoffice.DocEditorActivity"));
+            intent.putExtra("file_path", path);
+            intent.putExtra("currentPath", f.getParent());
+            intent.putExtra("type", "create");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getReactApplicationContext().startActivity(intent);
+            promise.resolve(true);
+        } catch (Exception e) {
+            promise.reject("NEWDOC_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
     /** Copy src → dst (overwrites). Used to recreate a Picture element's backing PNG,
      *  which the note app deletes after save, before modifyElements repositions it. */
     @ReactMethod

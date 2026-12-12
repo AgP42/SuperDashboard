@@ -15,7 +15,7 @@ import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
 
 import {leavePlugin} from './bubble';
 import {DailyNotes} from './config';
-import {dailyName, sameDay} from './dates';
+import {dailyName, monthFolder, sameDay} from './dates';
 import {invalidateDirs, listDirCached} from './dirlist';
 import {openFile} from './open';
 
@@ -25,18 +25,40 @@ function log(m: string): void {
   DashboardNative?.appendLog?.(`[daily] ${m}`).catch(() => {});
 }
 
-/** Names (with ".note") of the notes in the daily folder; [] when it doesn't exist. */
-export async function dailyNoteNames(folder: string): Promise<Set<string>> {
-  const list = await listDirCached(folder);
-  return new Set(list.filter(e => !e.isDir && /\.note$/i.test(e.name)).map(e => e.name));
+/** The folder a day's note lives in: the daily folder, or its month sub-folder
+ *  (`2026_12`) when "by month" is on. */
+export function dailyFolder(day: Date, cfg: DailyNotes): string {
+  return cfg.byMonth ? monthFolder(cfg.folder, day) : cfg.folder;
+}
+
+/** A day's note, relative to the daily folder: "2026-12-14.note", or
+ *  "2026_12/2026-12-14.note" by month. The keys of dailyNoteNames(). */
+export function dailyKey(day: Date, cfg: DailyNotes, locale?: string): string {
+  const file = `${dailyName(day, cfg.name, locale)}.note`;
+  return cfg.byMonth ? `${dailyFolder(day, cfg).substring(cfg.folder.length + 1)}/${file}` : file;
+}
+
+/** The notes that exist, as dailyKey()s: one listing of the daily folder, or by
+ *  month one listing per month in `months` (the month shown and its neighbours,
+ *  whose days the calendar greys in). Missing folders give nothing. */
+export async function dailyNoteNames(cfg: DailyNotes, months: Date[] = []): Promise<Set<string>> {
+  const out = new Set<string>();
+  const dirs = cfg.byMonth ? [...new Set(months.map(m => dailyFolder(m, cfg)))] : [cfg.folder];
+  for (const dir of dirs) {
+    const prefix = dir === cfg.folder ? '' : dir.substring(cfg.folder.length + 1) + '/';
+    const list = await listDirCached(dir);
+    for (const e of list) if (!e.isDir && /\.note$/i.test(e.name)) out.add(prefix + e.name);
+  }
+  return out;
 }
 
 /** Open the note of `day`, creating it first if needed. Days other than today
  *  ask before creating, so a stray tap doesn't leave an empty file behind. */
 export async function openDailyNote(day: Date, cfg: DailyNotes, locale: string | undefined, known: Set<string>): Promise<void> {
   const base = dailyName(day, cfg.name, locale);
-  const path = `${cfg.folder}/${base}.note`;
-  const exists = known.has(`${base}.note`) || (await DashboardNative.fileExists(path).catch(() => false));
+  const folder = dailyFolder(day, cfg);
+  const path = `${folder}/${base}.note`;
+  const exists = known.has(dailyKey(day, cfg, locale)) || (await DashboardNative.fileExists(path).catch(() => false));
   if (exists) {
     log(`open existing (${cfg.name})`);
     await openFile(path, 0);
@@ -48,11 +70,11 @@ export async function openDailyNote(day: Date, cfg: DailyNotes, locale: string |
     if (!ok) return;
   }
   try {
-    const dirOk = await DashboardNative.makeDir(cfg.folder).catch(() => false);
+    const dirOk = await DashboardNative.makeDir(folder).catch(() => false);
     if (!dirOk) log('makeDir failed: leaving it to the Notes app');
-    await DashboardNative.newNoteInNotes(cfg.folder, base, cfg.template || 'style_white', 0, false);
-    invalidateDirs([cfg.folder]);
-    log(`created (${cfg.name}, ${cfg.template ? 'template' : 'style_white'})`);
+    await DashboardNative.newNoteInNotes(folder, base, cfg.template || 'style_white', 0, false);
+    invalidateDirs([folder, cfg.folder]);
+    log(`created (${cfg.name}, ${cfg.template ? 'template' : 'style_white'}${cfg.byMonth ? ', by month' : ''})`);
     leavePlugin();
   } catch (e: any) {
     log(`create failed: ${e?.message ?? e}`);

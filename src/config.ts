@@ -68,8 +68,53 @@ export interface DailyNotes {
   folder: string;
   name: DailyName;
   template?: string;
+  /** File each note in a month sub-folder: `<folder>/2026_12/<name>.note`. */
+  byMonth?: boolean;
 }
 export const DAILY_DEFAULT_FOLDER = '/storage/emulated/0/Note/Daily';
+
+/** What a Quick create button makes: a notebook, an Atelier drawing, a typed document. */
+export type CreateKind = 'note' | 'drawing' | 'doc';
+
+/** One Quick create button. Atelier asks for a drawing's own name and canvas
+ *  size, so `name`, `ask` and `ifExists` only apply to notes and documents, and
+ *  `template`, `recognition`, `landscape` to notes only. */
+export interface CreatePreset {
+  label: string;
+  /** A symbol shown on the button ('' = none). */
+  icon: string;
+  kind: CreateKind;
+  folder: string;
+  /** Put the file in a month sub-folder of `folder` (`2026_12`). */
+  byMonth?: boolean;
+  /** Name format with {stamp} {date} {time} {day} {week} {folder}. */
+  name: string;
+  /** Page style of a new note: a Supernote style name, or a template image path. */
+  template?: string;
+  /** Real-time handwriting recognition. */
+  recognition?: boolean;
+  landscape?: boolean;
+  /** Show the confirmation (name + folder) before creating. Default true. */
+  ask?: boolean;
+  /** When the name is taken: open that file, or make "name (2)". Default 'open'. */
+  ifExists?: 'open' | 'another';
+}
+
+/** Layout of a Quick create block's buttons. */
+export type CreateDisplay = 'icons' | 'list' | 'inline';
+
+export const CREATE_FOLDERS: Record<CreateKind, string> = {
+  note: '/storage/emulated/0/Note',
+  drawing: '/storage/emulated/0/Note',
+  doc: '/storage/emulated/0/Document',
+};
+export const CREATE_LABELS: Record<CreateKind, string> = {note: 'New note', drawing: 'New drawing', doc: 'New document'};
+export const CREATE_ICONS: Record<CreateKind, string> = {note: '✎', drawing: '✿', doc: '▤'};
+
+/** A fresh preset of `kind`, named like the Supernote's own new files. */
+export function newPreset(kind: CreateKind): CreatePreset {
+  return {label: CREATE_LABELS[kind], icon: CREATE_ICONS[kind], kind, folder: CREATE_FOLDERS[kind], name: '{stamp}'};
+}
 
 /** The tap mode in force: an explicit `tap`, else the pre-2.5.1 behaviour (the link if any). */
 export function calendarTap(z: {tap?: CalendarTap; link?: CalendarLink}): CalendarTap {
@@ -123,6 +168,7 @@ export const ZONE_ICONS: Record<string, string> = {
   relay: '⇄',
   calendar: '📅',
   calc: '🧮',
+  quick: '✚',
   spacer: '▢',
 };
 
@@ -145,6 +191,7 @@ export const ZONE_LABELS: Record<string, string> = {
   relay: 'Relay tasks',
   calendar: 'Calendar',
   calc: 'Calculator',
+  quick: 'Quick create',
   spacer: 'Empty',
 };
 
@@ -216,6 +263,7 @@ export type Zone = ZoneCommon &
         /** Decimal separator: 'auto' follows the device region. */
         decimal?: 'auto' | 'comma' | 'dot';
       }
+    | {type: 'quick'; title?: string; presets: CreatePreset[]; display?: CreateDisplay}
     | {type: 'spacer'; title?: string}
   );
 
@@ -449,7 +497,7 @@ function normalize(raw: any): DashboardConfig {
 }
 
 function isZone(z: any): z is Zone {
-  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'spacer'].includes(z.type);
+  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'quick', 'spacer'].includes(z.type);
 }
 
 /** Guarantee a zone's required arrays/fields exist so a hand-edited config
@@ -542,10 +590,17 @@ function normalizeZone(z: any): Zone {
           folder: typeof dn.folder === 'string' && dn.folder ? dn.folder.replace(/\/+$/, '') : DAILY_DEFAULT_FOLDER,
           name: ['iso', 'iso-day', 'dmy'].includes(dn.name) ? dn.name : 'iso',
           ...(typeof dn.template === 'string' && dn.template ? {template: dn.template} : {}),
+          ...(dn.byMonth === true ? {byMonth: true} : {}),
         };
       } else delete out.daily;
       return out;
     }
+    case 'quick':
+      return {
+        ...z,
+        display: ['list', 'inline'].includes(z.display) ? z.display : 'icons',
+        presets: arr(z.presets).filter((p: any) => p && typeof p === 'object').map(normalizePreset),
+      };
     case 'calc':
       return {...z, decimal: ['comma', 'dot'].includes(z.decimal) ? z.decimal : 'auto'};
     case 'spacer':
@@ -553,6 +608,26 @@ function normalizeZone(z: any): Zone {
     default:
       return z;
   }
+}
+
+/** A Quick create button read from disk: every field checked, defaults filled in. */
+function normalizePreset(p: any): CreatePreset {
+  const kind: CreateKind = p.kind === 'drawing' || p.kind === 'doc' ? p.kind : 'note';
+  const str = (v: any, d: string) => (typeof v === 'string' ? v : d);
+  const out: CreatePreset = {
+    label: str(p.label, CREATE_LABELS[kind]),
+    icon: str(p.icon, CREATE_ICONS[kind]),
+    kind,
+    folder: (typeof p.folder === 'string' && p.folder ? p.folder : CREATE_FOLDERS[kind]).replace(/\/+$/, ''),
+    name: typeof p.name === 'string' && p.name.trim() ? p.name : '{stamp}',
+  };
+  if (p.byMonth === true) out.byMonth = true;
+  if (typeof p.template === 'string' && p.template) out.template = p.template;
+  if (p.recognition === true) out.recognition = true;
+  if (p.landscape === true) out.landscape = true;
+  if (p.ask === false) out.ask = false;
+  if (p.ifExists === 'another') out.ifExists = 'another';
+  return out;
 }
 
 // ---- Named config profiles (save / reload; guards against accidental reset) --
