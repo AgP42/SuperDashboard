@@ -97,7 +97,9 @@ The Look step is grouped into **collapsible cards** (tap a card's header to fold
 - **Layout & theme**: **1 / 2 / 3** columns (each an independent vertical stack); **vertical flow**
   (Masonry = natural height, or Fixed height = a set height that scrolls inside — Short / Medium / Tall
   or an exact px value, set per block); **corners** (the design's own rounding, **Square**, or a
-  **Custom** radius set with − / ＋, applied to the block frames and the dashboard buttons); one of
+  **Custom** radius set with − / ＋, applied to the block frames and the dashboard buttons); **spacing**
+  (space **between blocks**, **between columns** and the **page margin**, each Default or a px value set
+  with − / ＋ in 4 px steps, to air out the layout or pack more in); one of
   **9 designs** (Ledger, Boxed, Airy, Grid black, Grid grey, Compact, Card, Minimal, Underline), previewed
   live on your own layout and corners; and the **bubble** On / Off.
 - **Text & font**: **text size** and an independent **heading size** (S / M / L / XL); the **font**

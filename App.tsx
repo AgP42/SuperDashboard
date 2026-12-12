@@ -7,10 +7,10 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx} from './src/config';
+import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, SPACING_DEFAULTS} from './src/config';
 import {leavePlugin} from './src/bubble';
 import {tscale, ZoneView} from './src/zones';
-import {setCornerRadius, ThemedButton, ui} from './src/ui';
+import {setBlockGap, setCornerRadius, ThemedButton, ui} from './src/ui';
 import {SettingsScreen} from './src/settings';
 import {autoRefreshTitles} from './src/notetoc';
 import {forgetListings, invalidateHotDirs} from './src/scanner';
@@ -143,6 +143,11 @@ function DashboardScreen(): React.JSX.Element {
   );
   // The user's corner radius (Look → Corners) for every block frame / button below.
   setCornerRadius(cfg?.corners);
+  setBlockGap(cfg?.spacing?.blocks);
+  // Look → Spacing: half the column gap on each side of a column (and of the
+  // full-width bands, so they line up), and the page's own margin.
+  const half = (cfg?.spacing?.columns ?? SPACING_DEFAULTS.columns) / 2;
+  const pagePad = cfg?.spacing?.page ?? SPACING_DEFAULTS.page;
   const columns = cfg?.layout.columns ?? 1;
   const vmode = cfg?.layout.vmode ?? 'masonry';
   // Collapse/expand a block (persisted in config so it sticks across opens).
@@ -190,7 +195,7 @@ function DashboardScreen(): React.JSX.Element {
   const spanOf = (z: DashboardConfig['zones'][number]) => (columns > 1 ? z.span : undefined);
   const band = (where: 'top' | 'bottom') => {
     const list = (cfg?.zones ?? []).map((z, i) => ({z, i})).filter(({z}) => spanOf(z) === where);
-    return list.length ? <View style={{paddingHorizontal: 4}}>{list.map(({z, i}) => renderZone(z, i, 1))}</View> : null;
+    return list.length ? <View style={{paddingHorizontal: half}}>{list.map(({z, i}) => renderZone(z, i, 1))}</View> : null;
   };
 
   // Header chrome adopts the chosen design + font + text size (same ThemedButton as
@@ -200,7 +205,7 @@ function DashboardScreen(): React.JSX.Element {
   const ff = fontFamily ? {fontFamily} : null;
 
   return (
-    <View style={ui.container}>
+    <View style={[ui.container, {padding: pagePad}]}>
       <View style={ui.header}>
         {/* Configuration pinned far left; the name centred; refresh + fold on the right. */}
         <View style={ui.headerBtns}>
@@ -228,7 +233,7 @@ function DashboardScreen(): React.JSX.Element {
           {/* Each column is its own independent vertical stack (heights differ freely). */}
           <View style={ui.zoneGrid}>
             {Array.from({length: columns}).map((_, ci) => (
-              <View key={ci} style={ui.zoneCol}>
+              <View key={ci} style={[ui.zoneCol, {paddingHorizontal: half}]}>
                 {cfg.zones
                   .map((z, i) => ({z, i}))
                   .filter(({z}) => !spanOf(z) && colOf(z) === ci)

@@ -33,7 +33,7 @@ const {DashboardNative} = NativeModules;
 // open/leave chains.
 let clipOpening = false;
 import {getStars, setStars, getKeywords, setKeywords, formatScanTime, shouldAutoScan} from './scancache';
-import {cornerRadius, fileGlyph, ThemedButton, ui} from './ui';
+import {blockGap, cornerRadius, fileGlyph, ThemedButton, ui} from './ui';
 import {NoteFold, useNoteFold} from './notefold';
 
 /** Scaled style overrides for tappable text (bigger targets = fewer mis-taps). */
@@ -1511,8 +1511,9 @@ function ZoneFrame({
   const sp = frameSpec(theme, hs, tf);
   const HeaderTag: any = collapsible ? TouchableOpacity : View;
   const r = cornerRadius(); // the user's corner radius, if set (Look → Corners)
+  const gap = blockGap(); // the user's space between blocks, if set (Look → Spacing)
   return (
-    <View style={r === undefined ? sp.frame : [sp.frame, {borderRadius: r}]}>
+    <View style={[sp.frame, r === undefined ? null : {borderRadius: r}, gap === undefined ? null : {marginTop: 0, marginBottom: gap}]}>
       {hasHead && (
         <HeaderTag style={sp.header} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
           <Text style={sp.label} numberOfLines={1}>

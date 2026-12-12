@@ -44,6 +44,9 @@ import {
   THEMES,
   MAX_BLOCK_PX,
   MAX_CORNER,
+  MAX_SPACING,
+  Spacing,
+  SPACING_DEFAULTS,
   MIN_BLOCK_PX,
   RecentShow,
   Zone,
@@ -260,6 +263,14 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
       })
       .catch(() => {});
   }, []);
+  const setSpacing = (k: keyof Spacing, v: number | undefined) =>
+    update(c => {
+      const sp: Spacing = {...(c.spacing ?? {})};
+      if (v === undefined) delete sp[k];
+      else sp[k] = v;
+      if (Object.keys(sp).length) c.spacing = sp;
+      else delete c.spacing;
+    });
   return (
     <View>
       <Group title="Layout & theme" defaultOpen>
@@ -304,6 +315,32 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
           <Mini label="＋" onPress={() => update(c => void (c.corners = Math.min(MAX_CORNER, (c.corners ?? 8) + 2)))} />
         </View>
       )}
+
+      <Text style={ui.wizStepTag}>Spacing</Text>
+      <Text style={ui.subLabel}>Give the dashboard more air, or pack more in: the space between blocks, between columns and around the page.</Text>
+      <SpacingRow
+        label="Between blocks"
+        value={cfg.spacing?.blocks}
+        fallback="the design's own"
+        start={12}
+        onChange={v => setSpacing('blocks', v)}
+      />
+      {cols > 1 && (
+        <SpacingRow
+          label="Between columns"
+          value={cfg.spacing?.columns}
+          fallback={`${SPACING_DEFAULTS.columns} px`}
+          start={SPACING_DEFAULTS.columns}
+          onChange={v => setSpacing('columns', v)}
+        />
+      )}
+      <SpacingRow
+        label="Page margin"
+        value={cfg.spacing?.page}
+        fallback={`${SPACING_DEFAULTS.page} px`}
+        start={SPACING_DEFAULTS.page}
+        onChange={v => setSpacing('page', v)}
+      />
 
       <Text style={ui.wizStepTag}>Design: on your {cols}-column layout</Text>
       <View style={ui.snapWrap}>
@@ -1135,6 +1172,25 @@ function Seg({options, value, onChange}: {options: {v: string; label: string}[];
 /** Narrowest room (dp) a block's name may get beside its controls before the
  *  name moves to its own line: enough for an icon and ~8 characters. */
 const NAME_MIN_W = 110;
+
+/** One Look → Spacing line: "Default" (the design's or the plugin's), or a px
+ *  value set with − / ＋ (4 px steps). */
+function SpacingRow({label, value, fallback, start, onChange}: {label: string; value?: number; fallback: string; start: number; onChange: (v: number | undefined) => void}) {
+  const step = (d: number) => onChange(Math.max(0, Math.min(MAX_SPACING, (value ?? start) + d)));
+  return (
+    <View style={[ui.row, {alignItems: 'center', flexWrap: 'wrap', marginTop: 6}]}>
+      <Text style={[ui.itemText, {width: 150}]}>{label}</Text>
+      <Mini label="−" onPress={() => step(-4)} />
+      <Text style={[ui.itemText, {marginHorizontal: 10, minWidth: 60, textAlign: 'center'}]}>{value === undefined ? 'default' : `${value} px`}</Text>
+      <Mini label="＋" onPress={() => step(4)} />
+      {value !== undefined ? (
+        <Mini label="Default" onPress={() => onChange(undefined)} />
+      ) : (
+        <Text style={[ui.subLabel, {marginLeft: 10}]}>({fallback})</Text>
+      )}
+    </View>
+  );
+}
 
 const Mini = ({label, onPress, big}: {label: string; onPress: () => void; big?: boolean}) => (
   <TouchableOpacity style={[ui.miniBtn, big && ui.miniBtnBig]} onPress={onPress}>

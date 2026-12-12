@@ -302,6 +302,16 @@ export const MAX_BLOCK_PX = 3000;
 /** Largest custom corner radius (px) for block frames / dashboard buttons. */
 export const MAX_CORNER = 30;
 
+/** Look → Spacing: the space between blocks (undefined = the design's own), between
+ *  columns, and around the page (undefined = SPACING_DEFAULTS). */
+export interface Spacing {
+  blocks?: number;
+  columns?: number;
+  page?: number;
+}
+export const SPACING_DEFAULTS = {columns: 8, page: 14};
+export const MAX_SPACING = 80;
+
 /** A block slot's height in px: the custom `hpx` when set and sane, else the
  *  S/M/L preset. Single source for the dashboard (fixed blocks + spacers). */
 export function blockHeightPx(z: ZoneCommon): number {
@@ -328,6 +338,8 @@ export interface DashboardConfig {
   /** Corner radius (px) of block frames and dashboard buttons, 0 = square.
    *  undefined = the design's own rounding. */
   corners?: number;
+  /** Air in the layout (px); a field left out keeps the default. */
+  spacing?: Spacing;
   /** Rectangle drawn on the note around a lassoed clip (off by default). */
   clipFrame?: ClipFrame;
   /** Capture clips as handwriting (image, default) or OCR them to text. */
@@ -440,7 +452,7 @@ function normalizeLayout(raw: any): LayoutConfig {
 }
 
 /** Shallow validation so a malformed field can't crash the dashboard. */
-function normalize(raw: any): DashboardConfig {
+export function normalize(raw: any): DashboardConfig {
   // Fallbacks come from DEFAULT_CONFIG so each default has one owner.
   // Only 'off' or 'icon' now; fold the retired 'label'/'hint' (and anything else) into 'icon'.
   const mode: BubbleMode = raw?.bubble?.mode === 'off' ? 'off' : 'icon';
@@ -494,7 +506,12 @@ function normalize(raw: any): DashboardConfig {
   const corners: number | undefined =
     typeof raw?.corners === 'number' && isFinite(raw.corners) ? Math.max(0, Math.min(MAX_CORNER, Math.round(raw.corners))) : undefined;
 
-  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
+  const spacing: Spacing = {};
+  for (const k of ['blocks', 'columns', 'page'] as const) {
+    const v = raw?.spacing?.[k];
+    if (typeof v === 'number' && isFinite(v)) spacing[k] = Math.max(0, Math.min(MAX_SPACING, Math.round(v)));
+  }
+  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
 }
 
 function isZone(z: any): z is Zone {

@@ -23,6 +23,16 @@ export function cornerRadius(): number | undefined {
   return cornerOverride;
 }
 
+// The user's space between blocks (config.spacing.blocks), overriding the design's
+// own margins; set alongside the corner radius, for the same reason.
+let blockGapOverride: number | undefined;
+export function setBlockGap(px: number | undefined): void {
+  blockGapOverride = px;
+}
+export function blockGap(): number | undefined {
+  return blockGapOverride;
+}
+
 export function themedBtnStyle(theme: Theme, s: number, font?: string) {
   const line = theme === 'gridgray' ? '#888888' : '#000000';
   const border =
