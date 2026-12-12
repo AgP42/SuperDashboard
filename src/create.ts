@@ -68,12 +68,33 @@ async function ensureDir(folder: string): Promise<void> {
   if (!ok) log('makeDir failed: leaving it to the app');
 }
 
+// One creation at a time. On e-ink a tap often looks ignored and is tapped again:
+// both would find the name free (the app writes the file later) and make it twice.
+// The guard holds a little after the call returns, while the app is starting.
+let busy = false;
+async function once(run: () => Promise<void>): Promise<void> {
+  if (busy) {
+    log('busy: tap ignored');
+    return;
+  }
+  busy = true;
+  try {
+    await run();
+  } finally {
+    setTimeout(() => (busy = false), 1500);
+  }
+}
+
 /**
  * Create a note or a document called `base` in `folder`. A name already taken
  * opens that file ('open', the default) or becomes "base (2)" ('another').
  * Leaves the plugin when the app takes over; on failure says so and stays.
  */
-export async function createFile(p: Making, folder: string, base: string): Promise<void> {
+export function createFile(p: Making, folder: string, base: string): Promise<void> {
+  return once(() => makeFile(p, folder, base));
+}
+
+async function makeFile(p: Making, folder: string, base: string): Promise<void> {
   const ext = extOf(p);
   let path = `${folder}/${base}${ext}`;
   if (await fileExists(path)) {
@@ -110,7 +131,11 @@ export async function createFile(p: Making, folder: string, base: string): Promi
 
 /** Open Atelier's "new drawing" screen in the preset's folder: Atelier asks
  *  for the name and the canvas size. */
-export async function createDrawing(p: CreatePreset): Promise<void> {
+export function createDrawing(p: CreatePreset): Promise<void> {
+  return once(() => makeDrawing(p));
+}
+
+async function makeDrawing(p: CreatePreset): Promise<void> {
   const folder = presetFolder(p);
   try {
     await ensureDir(folder);
@@ -152,7 +177,11 @@ export async function dailyNoteNames(cfg: DailyNotes, months: Date[] = []): Prom
 /** Open the note of `day`, creating it first if needed (with the same options
  *  as a Quick create note). Days other than today ask before creating, so a
  *  stray tap doesn't leave an empty file behind. */
-export async function openDailyNote(day: Date, cfg: DailyNotes, locale: string | undefined, known: Set<string>): Promise<void> {
+export function openDailyNote(day: Date, cfg: DailyNotes, locale: string | undefined, known: Set<string>): Promise<void> {
+  return once(() => dailyNote(day, cfg, locale, known));
+}
+
+async function dailyNote(day: Date, cfg: DailyNotes, locale: string | undefined, known: Set<string>): Promise<void> {
   const base = presetName(cfg, day, locale);
   const folder = presetFolder(cfg, day);
   if (known.has(dailyKey(day, cfg, locale))) {
@@ -166,7 +195,7 @@ export async function openDailyNote(day: Date, cfg: DailyNotes, locale: string |
     if (!ok) return;
   }
   // createFile checks the file once more: a note made since the listing opens.
-  await createFile({...cfg, kind: 'note', ifExists: 'open'}, folder, base);
+  await makeFile({...cfg, kind: 'note', ifExists: 'open'}, folder, base);
 }
 
 // ---- Templates (the page a new note starts from) ----------------------------

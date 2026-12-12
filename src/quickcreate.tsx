@@ -201,13 +201,16 @@ function FolderBrowser({start, font, onPick, onCancel}: {start: string; font?: s
       alive = false;
     };
   }, [dir]);
-  const up = dir.length > ROOT.length ? dir.substring(0, dir.lastIndexOf('/')) : null;
+  // ⬆ stops at the root of the volume the folder is on: internal storage, or an
+  // SD card (/storage/ABCD-1234), whose path is shorter than ROOT.
+  const volume = dir === ROOT || dir.startsWith(ROOT + '/') ? ROOT : dir.split('/').slice(0, 3).join('/');
+  const up = dir.length > volume.length ? dir.substring(0, dir.lastIndexOf('/')) : null;
   return (
     <View>
       <Text style={[ui.listItem, ff, {fontWeight: '600'}]}>📁 {short(dir) || 'Internal storage'}</Text>
       <ScrollView style={{maxHeight: 360, borderWidth: 1, borderColor: '#000000', marginVertical: 8}}>
         {up && (
-          <TouchableOpacity style={ui.pickerRow} onPress={() => setDir(up.length >= ROOT.length ? up : ROOT)}>
+          <TouchableOpacity style={ui.pickerRow} onPress={() => setDir(up)}>
             <Text style={[ui.pickerRowText, ff]}>⬆ ..</Text>
           </TouchableOpacity>
         )}

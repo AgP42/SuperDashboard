@@ -11,6 +11,7 @@ test('recentMatches sorts files by kind', () => {
   expect(recentMatches('/Document/b.PDF', 'notes')).toBe(false);
   expect(recentMatches('/Document/b.PDF', 'docs')).toBe(true);
   expect(recentMatches('/Document/c.epub', 'docs')).toBe(true);
+  expect(recentMatches('/Document/d.docx', 'docs')).toBe(true);
   expect(recentMatches('/Note/a.note', 'docs')).toBe(false);
   expect(recentMatches('/Note/a.note')).toBe(true);
 });

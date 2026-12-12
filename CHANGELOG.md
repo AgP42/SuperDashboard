@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.4 — 2026-12-12
+## v2.5.5 — 2026-12-12
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -30,6 +30,17 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 - **Choosing one folder** (daily notes, Quick create) opens on the current folder, with a
   **Use this folder** button, instead of the multi-select list.
 - "Page style" is now called **template**, as on the Supernote.
+- **Recent "Documents"** also lists .docx, .txt and the other files that aren't notes (it showed
+  only PDFs and EPUBs).
+
+### Fixed
+- **↻ Check ticked to-dos** no longer erases a hand-drawn check on a note that isn't open (the ✓ that
+  replaced it could miss the box on some page sizes, leaving it empty). It no longer risks taking
+  nearby handwriting for a check when the note's page size can't be read.
+- A tap repeated on a calendar day or a Quick create button no longer makes the note twice.
+- In the settings, deleting or moving a Quick create button right after typing its label could come
+  back undone.
+- Quick create's **Change folder**: ⬆ in a folder of the SD card now stops at the card's root.
 
 ---
 

@@ -22,7 +22,8 @@ function log(m: string): void {
 /** Does this path belong in a Recent block showing `show`? */
 export function recentMatches(path: string, show: RecentShow = 'all'): boolean {
   if (show === 'notes') return /\.note$/i.test(path);
-  if (show === 'docs') return /\.(pdf|epub)$/i.test(path);
+  // Documents: everything else the device opens (PDF, EPUB, .docx, .txt…).
+  if (show === 'docs') return !/\.note$/i.test(path);
   return true;
 }
 

@@ -96,10 +96,17 @@ export function SettingsScreen(): React.JSX.Element {
     loadConfig().then(setCfg);
   }, []);
 
+  // The latest config, not the one this render saw: a text field saving on
+  // unmount (after ✕ / ▲ / ▼ in the same tap) must patch the config that change
+  // made, or the change would be written back over.
+  const latest = useRef<DashboardConfig | null>(null);
+  latest.current = latest.current ?? cfg;
   const update = (fn: (c: DashboardConfig) => void) => {
-    if (!cfg) return;
-    const next = clone(cfg);
+    const base = latest.current ?? cfg;
+    if (!base) return;
+    const next = clone(base);
     fn(next);
+    latest.current = next;
     setCfg(next);
     saveConfig(next); // autosave: nothing is lost on Back / ✕ / navigation
   };

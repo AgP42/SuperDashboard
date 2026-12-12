@@ -175,14 +175,9 @@ async function pageSizeOf(path: string, page: number): Promise<any> {
   }
   const s = unwrap<any>(await PluginFileAPI.getPageSize(path, page).catch(() => null));
   if (s && s.width > 0 && s.height > 0) return s;
-  // Another note, and the gated call gave nothing usable: notes made on this device
-  // share its page size, so the displayed page's size stands in.
-  try {
-    const gpds = (PluginCommAPI as any).getPageDisplaySize;
-    if (typeof gpds === 'function') return unwrap<any>(await gpds.call(PluginCommAPI).catch(() => null));
-  } catch {
-    /* no size: the hand-ink scan is skipped */
-  }
+  // Another note and the gated call gave nothing usable: no size, so no hand-ink
+  // scan. The displayed page's size can't stand in: another orientation or format
+  // would map nearby handwriting into the box (and delete it).
   return null;
 }
 
@@ -191,9 +186,9 @@ async function pageSizeOf(path: string, page: number): Promise<any> {
  * checked, and if the user checked it BY HAND, replace that ink with our own ✓ so
  * the dashboard can later untick it (erasing hand ink is otherwise impossible, so
  * the to-do would keep re-checking itself). Runs on any note (the "↻ Check ticked
- * to-dos" button checks every open to-do): the ✓ is drawn with insertGeometry when
- * the box is on the displayed page, else written into the file (as a dashboard
- * tick does). Additive by design: it reports ticked:true when checked, never asks
+ * to-dos" button checks every open to-do), but the ink is only replaced on the
+ * displayed page (insertGeometry); elsewhere the to-do is just reported ticked.
+ * Additive by design: it reports ticked:true when checked, never asks
  * the caller to untick. found:false when the box isn't on the expected page. The
  * per-stroke scan is why this is refresh-only, not run on every open.
  */
@@ -216,10 +211,17 @@ export async function normalizeTodoMark(
       const {ourCheck, handNums} = await inspectBox(els, box, size);
       if (ourCheck) return {found: true, ticked: true};
       if (handNums.length) {
+        // On a note that isn't displayed, the ✓ could only be written into the file,
+        // which is unreliable on some page sizes: deleting the hand check first could
+        // leave an empty box. Keep the ink; it's normalised once the page is shown.
+        if (!onCurrentPage) {
+          mlog(`${clip.id}: hand-check seen (${handNums.length} stroke(s)), kept: page not displayed`);
+          return {found: true, ticked: true};
+        }
         // Normalise the hand check: delete the ink, draw our own ✓ (erasable later).
         await PluginFileAPI.deleteElements(t.path, t.page, handNums.slice().sort((a, b) => b - a)).catch(() => {});
         const drawn = await drawCheckInBox(t.path, t.page, box, onCurrentPage);
-        mlog(`${clip.id}: normalised hand-check (${handNums.length} stroke(s) → ✓, ${onCurrentPage ? 'displayed page' : 'file'}) drawn=${drawn}`);
+        mlog(`${clip.id}: normalised hand-check (${handNums.length} stroke(s) → ✓) drawn=${drawn}`);
         return {found: true, ticked: true};
       }
       return {found: true, ticked: false};
