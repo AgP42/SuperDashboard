@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.8 — 2026-12-12
+## v2.5.9 — 2026-12-12
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -24,6 +24,8 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 - **Look → Spacing.** Set the space between blocks, between columns, inside blocks and around the
   page (− / ＋, 4 px steps), and the space between list rows (Tight, Normal, Airy), to air out the
   dashboard or fit more on it. Default keeps today's look.
+- **Quick create: 71 icons**, by theme (writing, work, time and tasks, ideas, home, health, out and
+  about, creative, markers), behind a **Change…** button: crisp black symbols and emoji drawn in grey.
 - **Look → Lines.** Thin, Normal or Bold frames, title rules and button borders.
 - **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
   per month (`Note/Daily/2026_12`), name built from the day's tags ({date}, {day}, {week}, {yyyy},

@@ -2063,7 +2063,55 @@ function TextField({value, onSave, tags}: {value: string; onSave: (t: string) =>
 
 const KIND_NAMES: Record<CreateKind, string> = {note: 'Note', drawing: 'Drawing (Atelier)', doc: 'Document (.docx)'};
 /** Symbols offered for a Quick create button (from the block-icon catalogue). */
-const CREATE_ICON_CHOICES = ['✎', '✏', '✒', '▤', '✿', '✉', '☕', '★', '◷', '⚑', '☐', '⌂', '●', '◆'];
+/** Quick create icons by theme: black symbols (crisp) and emoji (drawn in grey on
+ *  e-ink), all present in the Manta's fonts (checked against its font files). */
+const CREATE_ICON_GROUPS: [string, string[]][] = [
+  ['Writing', ['✎', '✏', '✒', '▤', '📝', '🗒', '☰', '📚', '📎', '🗂', '✉']],
+  ['Work', ['💼', '👥', '🤝', '📞', '💬', '📋', '📊', '📈', '🎯', '📌', '⚙']],
+  ['Time & tasks', ['🗓', '◷', '⏰', '⏳', '⏱', '☐', '☑', '✔', '⚑', '⚐']],
+  ['Ideas & learning', ['💡', '🧠', '🎓', '🔬', '🧪', '🧮', '⚛', '📐', '∑', 'π']],
+  ['Home & life', ['⌂', '🏠', '🍽', '☕', '💰', '👶', '🐾', '🌱', '✿']],
+  ['Health & sport', ['🩺', '💊', '🏋', '🧘', '🚲', '🍎']],
+  ['Out & about', ['🗺', '🧭', '🏖', '⚓']],
+  ['Creative', ['🎨', '🎵', '📷', '★']],
+  ['Markers', ['●', '◆', '◎', '✚', '✱', '➤']],
+];
+
+/** The icon of a Quick create button: the current one and Change…, which opens
+ *  the icons by theme (closed again by a pick, to keep the editor short). */
+function IconPicker({value, onChange}: {value: string; onChange: (icon: string) => void}) {
+  const [open, setOpen] = useState(false);
+  const cell = (icon: string, label = icon) => (
+    <TouchableOpacity
+      key={icon || 'none'}
+      onPress={() => {
+        onChange(icon);
+        setOpen(false);
+      }}
+      style={[ui.choice, {minWidth: 46, minHeight: 46, marginRight: 6, marginBottom: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6}, value === icon && ui.choiceOn]}>
+      <Text style={[ui.choiceText, {fontSize: icon ? 22 : 13}, value === icon && ui.choiceTextOn]}>{label}</Text>
+    </TouchableOpacity>
+  );
+  return (
+    <View>
+      <View style={[ui.row, {alignItems: 'center'}]}>
+        <Text style={{fontSize: 28, color: '#000000', minWidth: 40}}>{value || '—'}</Text>
+        <Btn small label={open ? 'Close' : 'Change…'} onPress={() => setOpen(!open)} />
+      </View>
+      {open && (
+        <View style={{marginTop: 6}}>
+          {CREATE_ICON_GROUPS.map(([title, icons]) => (
+            <View key={title}>
+              <Text style={ui.subLabel}>{title}</Text>
+              <View style={ui.row}>{icons.map(i => cell(i))}</View>
+            </View>
+          ))}
+          <View style={[ui.row, {marginTop: 4}]}>{cell('', 'No icon')}</View>
+        </View>
+      )}
+    </View>
+  );
+}
 
 /** Quick create: the block's buttons (＋ ▲ ▼ ✕ 🔧) and their layout. */
 function QuickCreateEditor({i, zone, update, openModal}: EditorProps<'quick'>) {
@@ -2144,7 +2192,7 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
       <Text style={ui.subLabel}>Label</Text>
       <TextField value={p.label} onSave={t => set({label: t.trim()})} />
       <Text style={ui.subLabel}>Icon</Text>
-      <Seg options={[...CREATE_ICON_CHOICES.map(c => ({v: c, label: c})), {v: '', label: 'None'}]} value={p.icon} onChange={v => set({icon: v})} />
+      <IconPicker value={p.icon} onChange={v => set({icon: v})} />
       <Text style={ui.subLabel}>Makes</Text>
       <Seg
         options={(['note', 'drawing', 'doc'] as CreateKind[]).map(k => ({v: k, label: KIND_NAMES[k]}))}
