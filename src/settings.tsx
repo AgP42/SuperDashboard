@@ -92,6 +92,14 @@ type Modal =
 const STEP_TITLES = ['Look', 'Sections'];
 const LAST_STEP = STEP_TITLES.length;
 
+/** Make `target` exactly `source` (Reset, loading a saved config). Not a merge:
+ *  a setting left at its default is absent from `source`, and a merge would keep
+ *  today's value for it (spacing, lines, corners, font…). */
+function replaceConfig(target: DashboardConfig, source: DashboardConfig): void {
+  for (const k of Object.keys(target)) delete (target as any)[k];
+  Object.assign(target, source);
+}
+
 export function SettingsScreen(): React.JSX.Element {
   const [cfg, setCfg] = useState<DashboardConfig | null>(null);
   const [step, setStep] = useState(1);
@@ -156,12 +164,18 @@ function SettingsBody({
     <View style={ui.container}>
       <View style={ui.header}>
         <View style={ui.headerBtns}>
-          <TouchableOpacity style={ui.iconBtn} onPress={() => update(c => Object.assign(c, clone(DEFAULT_CONFIG)))}>
+          <TouchableOpacity style={ui.iconBtn} onPress={() => update(c => replaceConfig(c, clone(DEFAULT_CONFIG)))}>
             <Text style={ui.iconText}>↺ Reset all</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={ui.iconBtn}
-            onPress={() => setModal({kind: 'profiles', cfg, onLoad: c => update(x => Object.assign(x, c))})}>
+            onPress={() =>
+              setModal({
+                kind: 'profiles',
+                cfg,
+                onLoad: c => update(x => replaceConfig(x, c)),
+              })
+            }>
             <Text style={ui.iconText}>▤ Save/load config</Text>
           </TouchableOpacity>
         </View>

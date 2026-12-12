@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.9 — 2026-12-12
+## v2.5.10 — 2026-12-12
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -41,6 +41,8 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   tap opens them in the document editor.
 
 ### Fixed
+- **Reset** and **Save/load config → Load** now give exactly that config: a setting changed since
+  (corners, font, spacing, lines…) no longer stays when the loaded config has it at its default.
 - **↻ Check ticked to-dos** no longer erases a hand-drawn check on a note that isn't open (the ✓ that
   replaced it could miss the box on some page sizes, leaving it empty). It no longer risks taking
   nearby handwriting for a check when the note's page size can't be read.
