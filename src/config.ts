@@ -8,7 +8,8 @@
 import {NativeModules} from 'react-native';
 
 import {AppItem} from './apps';
-import type {DailyName, WeekNum} from './dates';
+import {LEGACY_DAILY_NAMES, TIME_TAGS} from './dates';
+import type {WeekNum} from './dates';
 import {setPerfEnabled} from './perf';
 
 const {DashboardNative} = NativeModules;
@@ -62,16 +63,26 @@ export type CalendarLink = ShortcutItem | {kind: 'app'; label: string; component
  *  create the note of the day tapped ("Daily notes"). */
 export type CalendarTap = 'none' | 'link' | 'daily';
 
-/** Daily notes: where they live, how they're named, the page style of a new one
- *  (a Supernote style name such as style_white, or a template image path). */
-export interface DailyNotes {
+/** How a new note is made: shared by the calendar's daily notes and Quick
+ *  create, with one editor and one creation path (create.ts). */
+export interface NoteOptions {
   folder: string;
-  name: DailyName;
-  template?: string;
-  /** File each note in a month sub-folder: `<folder>/2026_12/<name>.note`. */
+  /** Put the file in a month sub-folder of `folder` (`2026_12`). */
   byMonth?: boolean;
+  /** Name format with {stamp} {date} {time} {day} {week} {yyyy} {mm} {dd} {folder}. */
+  name: string;
+  /** Template of a new note: a Supernote style name, or a template image path. */
+  template?: string;
+  /** Real-time handwriting recognition. */
+  recognition?: boolean;
+  landscape?: boolean;
 }
+
+/** Daily notes (Calendar): a day's note is found again by its name, so the name
+ *  uses only the day's tags (no {stamp} / {time}). */
+export type DailyNotes = NoteOptions;
 export const DAILY_DEFAULT_FOLDER = '/storage/emulated/0/Note/Daily';
+export const DAILY_DEFAULT: DailyNotes = {folder: DAILY_DEFAULT_FOLDER, name: '{date}'};
 
 /** What a Quick create button makes: a notebook, an Atelier drawing, a typed document. */
 export type CreateKind = 'note' | 'drawing' | 'doc';
@@ -79,21 +90,11 @@ export type CreateKind = 'note' | 'drawing' | 'doc';
 /** One Quick create button. Atelier asks for a drawing's own name and canvas
  *  size, so `name`, `ask` and `ifExists` only apply to notes and documents, and
  *  `template`, `recognition`, `landscape` to notes only. */
-export interface CreatePreset {
+export interface CreatePreset extends NoteOptions {
   label: string;
   /** A symbol shown on the button ('' = none). */
   icon: string;
   kind: CreateKind;
-  folder: string;
-  /** Put the file in a month sub-folder of `folder` (`2026_12`). */
-  byMonth?: boolean;
-  /** Name format with {stamp} {date} {time} {day} {week} {folder}. */
-  name: string;
-  /** Page style of a new note: a Supernote style name, or a template image path. */
-  template?: string;
-  /** Real-time handwriting recognition. */
-  recognition?: boolean;
-  landscape?: boolean;
   /** Show the confirmation (name + folder) before creating. Default true. */
   ask?: boolean;
   /** When the name is taken: open that file, or make "name (2)". Default 'open'. */
@@ -584,15 +585,8 @@ function normalizeZone(z: any): Zone {
       else delete out.link;
       if (out.link?.kind === 'note-page' && typeof out.link.page !== 'number') out.link.kind = 'note-last';
       if (!['none', 'link', 'daily'].includes(z.tap)) delete out.tap;
-      const dn = z.daily;
-      if (dn && typeof dn === 'object') {
-        out.daily = {
-          folder: typeof dn.folder === 'string' && dn.folder ? dn.folder.replace(/\/+$/, '') : DAILY_DEFAULT_FOLDER,
-          name: ['iso', 'iso-day', 'dmy'].includes(dn.name) ? dn.name : 'iso',
-          ...(typeof dn.template === 'string' && dn.template ? {template: dn.template} : {}),
-          ...(dn.byMonth === true ? {byMonth: true} : {}),
-        };
-      } else delete out.daily;
+      if (z.daily && typeof z.daily === 'object') out.daily = normalizeDaily(z.daily);
+      else delete out.daily;
       return out;
     }
     case 'quick':
@@ -610,21 +604,44 @@ function normalizeZone(z: any): Zone {
   }
 }
 
-/** A Quick create button read from disk: every field checked, defaults filled in. */
-function normalizePreset(p: any): CreatePreset {
-  const kind: CreateKind = p.kind === 'drawing' || p.kind === 'doc' ? p.kind : 'note';
-  const str = (v: any, d: string) => (typeof v === 'string' ? v : d);
-  const out: CreatePreset = {
-    label: str(p.label, CREATE_LABELS[kind]),
-    icon: str(p.icon, CREATE_ICONS[kind]),
-    kind,
-    folder: (typeof p.folder === 'string' && p.folder ? p.folder : CREATE_FOLDERS[kind]).replace(/\/+$/, ''),
-    name: typeof p.name === 'string' && p.name.trim() ? p.name : '{stamp}',
+/** The note options read from disk: every field checked, `folder` and `name`
+ *  falling back to the given defaults. Shared by daily notes and Quick create. */
+function normalizeNoteOptions(p: any, folder: string, name: string): NoteOptions {
+  const out: NoteOptions = {
+    folder: (typeof p.folder === 'string' && p.folder ? p.folder : folder).replace(/\/+$/, ''),
+    name: typeof p.name === 'string' && p.name.trim() ? p.name : name,
   };
   if (p.byMonth === true) out.byMonth = true;
   if (typeof p.template === 'string' && p.template) out.template = p.template;
   if (p.recognition === true) out.recognition = true;
   if (p.landscape === true) out.landscape = true;
+  return out;
+}
+
+/** Daily notes: the 2.5.1-2.5.3 name choices (iso / iso-day / dmy) become their
+ *  name formats, so existing notes are still found; time tags are dropped. */
+function normalizeDaily(d: any): DailyNotes {
+  const name = typeof d.name === 'string' ? LEGACY_DAILY_NAMES[d.name] ?? d.name : '';
+  const o = normalizeNoteOptions({...d, name: dayOnlyName(name)}, DAILY_DEFAULT_FOLDER, '{date}');
+  return o;
+}
+
+/** A daily-note name without the tags that change during the day. */
+export function dayOnlyName(name: string): string {
+  let n = name;
+  for (const t of TIME_TAGS) n = n.split(t).join('');
+  return n.replace(/\s+/g, ' ').trim() || '{date}';
+}
+
+/** A Quick create button read from disk: every field checked, defaults filled in. */
+function normalizePreset(p: any): CreatePreset {
+  const kind: CreateKind = p.kind === 'drawing' || p.kind === 'doc' ? p.kind : 'note';
+  const out: CreatePreset = {
+    label: typeof p.label === 'string' ? p.label : CREATE_LABELS[kind],
+    icon: typeof p.icon === 'string' ? p.icon : CREATE_ICONS[kind],
+    kind,
+    ...normalizeNoteOptions(p, CREATE_FOLDERS[kind], '{stamp}'),
+  };
   if (p.ask === false) out.ask = false;
   if (p.ifExists === 'another') out.ifExists = 'another';
   return out;

@@ -4,7 +4,8 @@ jest.mock('react-native', () => ({NativeModules: {DashboardNative: {}}}));
 jest.mock('sn-plugin-lib', () => ({NativeUIUtils: {}}));
 jest.mock('../src/bubble', () => ({leavePlugin: () => {}}));
 jest.mock('../src/open', () => ({openFile: () => {}}));
-jest.mock('../src/dirlist', () => ({invalidateDirs: () => {}, parentDir: () => ''}));
+jest.mock('../src/dirlist', () => ({invalidateDirs: () => {}, parentDir: () => '', listDirCached: async () => []}));
+jest.mock('../src/perf', () => ({setPerfEnabled: () => {}}));
 
 const {uniqueName, presetFolder, presetName, extOf} = require('../src/create');
 

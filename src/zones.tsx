@@ -6,7 +6,7 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
-import {blockHeightPx, calendarTap, DAILY_DEFAULT_FOLDER, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
+import {blockHeightPx, calendarTap, DAILY_DEFAULT, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
 import {openFile, openFileAtPage, openFolder, launchApp} from './open';
 import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
@@ -19,7 +19,7 @@ import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildI
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
-import {dailyKey, dailyNoteNames, openDailyNote} from './dailynotes';
+import {dailyKey, dailyNoteNames, openDailyNote} from './create';
 import {Calculator, deviceDecimal} from './calculator';
 import {QuickCreateButtons} from './quickcreate';
 import {Clip, listClips, deleteClip, setClipDone, setClipKind, reanchorClip, setClipLabels, allClipLabels, updateClipSource} from './clips';
@@ -371,7 +371,7 @@ function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link
 function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'calendar'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const link = zone.link;
   const tap = calendarTap(zone);
-  const daily = tap === 'daily' ? zone.daily ?? {folder: DAILY_DEFAULT_FOLDER, name: 'iso' as const} : null;
+  const daily = tap === 'daily' ? zone.daily ?? DAILY_DEFAULT : null;
   // Daily notes: which days already have a note. One listing of the folder
   // (shared cache), or by month the shown month's folder and its neighbours';
   // nothing at all in the other tap modes.

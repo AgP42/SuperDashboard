@@ -11,8 +11,8 @@ import {Image, Keyboard, Modal as RNModal, NativeModules, ScrollView, StyleSheet
 
 const KOFI_QR = require('../assets/kofi-qr.png');
 
-import {dailyName, DailyName, fillName, monthFolder} from './dates';
-import {myTemplates, systemTemplates, templateLabel} from './dailynotes';
+import {DAY_TAGS, fillName, monthFolder, TIME_TAGS} from './dates';
+import {myTemplates, systemTemplates, templateLabel} from './create';
 import {
   BLOCK_HEIGHTS,
   BlockHeight,
@@ -26,8 +26,10 @@ import {
   CREATE_LABELS,
   CreateKind,
   CreatePreset,
-  DAILY_DEFAULT_FOLDER,
+  DAILY_DEFAULT,
   DailyNotes,
+  dayOnlyName,
+  NoteOptions,
   DashboardConfig,
   DEFAULT_CONFIG,
   KeywordDisplay,
@@ -1744,43 +1746,103 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
 
 const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
 
-/** Calendar "Daily notes" settings: folder, file name format, page style. */
+/** Calendar "Daily notes": the same note options as a Quick create note (one
+ *  editor for both), with a name built only from the day's tags. */
 function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
-  const d = zone.daily ?? {folder: DAILY_DEFAULT_FOLDER, name: 'iso' as DailyName};
+  const d = zone.daily ?? DAILY_DEFAULT;
   const setD = (patch: Partial<DailyNotes>) =>
     update(c => {
       const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
-      z.daily = {...(z.daily ?? d), ...patch};
-      if (z.daily.template === undefined) delete z.daily.template;
-      if (!z.daily.byMonth) delete z.daily.byMonth;
+      const next: any = {...(z.daily ?? d), ...patch};
+      for (const k of Object.keys(patch)) if ((patch as any)[k] === undefined) delete next[k];
+      z.daily = next;
     });
-  const today = new Date();
   return (
     <View style={{marginTop: 4}}>
       <Text style={[ui.itemText, {marginBottom: 6}]}>
-        Tap a day to open its note. A day without a note gets one, created in the folder below (other days than today ask
+        Tap a day to open its note. A day without a note gets one, made with the settings below (days other than today ask
         first). Days that have a note show a dot.
       </Text>
+      <NoteOptionsEditor o={d} set={setD} openModal={openModal} locale={zone.locale} daily />
+    </View>
+  );
+}
+
+/**
+ * How a new note is made, for daily notes and Quick create alike: folder (and
+ * the month sub-folder), name, then for a note its template, recognition and
+ * orientation. `daily`: the name may only use the day's tags, since a day's
+ * note is found again by its name. `kind` hides what a drawing or a document
+ * doesn't have.
+ */
+function NoteOptionsEditor({
+  o,
+  set,
+  openModal,
+  locale,
+  daily,
+  kind = 'note',
+}: {
+  o: NoteOptions;
+  set: (patch: Partial<NoteOptions>) => void;
+  openModal: (m: Modal) => void;
+  locale?: string;
+  daily?: boolean;
+  kind?: CreateKind;
+}) {
+  const now = new Date();
+  const where = (o.byMonth ? monthFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
+  return (
+    <View>
       <Text style={ui.subLabel}>Folder</Text>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {(d.byMonth ? monthFolder(d.folder, today) : d.folder).replace('/storage/emulated/0/', '')}</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {where}</Text>
       <View style={ui.row}>
-        <Btn small label="Choose a folder…" onPress={() => openModal({kind: 'folder', start: d.folder, onPick: f => setD({folder: f})})} />
+        <Btn small label="Choose a folder…" onPress={() => openModal({kind: 'folder', start: o.folder, onPick: f => set({folder: f})})} />
       </View>
       <Seg
         options={[
-          {v: 'off', label: 'All in this folder'},
-          {v: 'on', label: `One folder per month (${monthFolder('', today).substring(1)})`},
+          {v: 'off', label: 'In this folder'},
+          {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
         ]}
-        value={d.byMonth ? 'on' : 'off'}
-        onChange={v => setD({byMonth: v === 'on' ? true : undefined})}
+        value={o.byMonth ? 'on' : 'off'}
+        onChange={v => set({byMonth: v === 'on' ? true : undefined})}
       />
-      <Text style={ui.subLabel}>File name (changing it doesn't rename the notes already made)</Text>
-      <Seg
-        options={(['iso', 'iso-day', 'dmy'] as DailyName[]).map(f => ({v: f, label: dailyName(today, f, zone.locale)}))}
-        value={d.name}
-        onChange={v => setD({name: v as DailyName})}
-      />
-      <StylePicker value={d.template} onChange={t => setD({template: t})} />
+      {kind === 'drawing' ? (
+        <Text style={[ui.itemText, {marginTop: 6}]}>
+          A tap opens Atelier's “new drawing” screen in this folder: Atelier asks for the name and the canvas size.
+        </Text>
+      ) : (
+        <View>
+          <Text style={ui.subLabel}>{daily ? "Name (changing it doesn't rename the notes already made)" : 'Name'}</Text>
+          <TextField
+            value={o.name}
+            onSave={t => set({name: daily ? dayOnlyName(t) : t.trim() || '{stamp}'})}
+            tags={daily ? DAY_TAGS : [...TIME_TAGS, ...DAY_TAGS]}
+          />
+          <Text style={[ui.itemText, {marginBottom: 6}]}>
+            {daily ? 'Today: ' : 'Now: '}
+            {fillName(o.name, now, locale, o.folder)}
+            {kind === 'doc' ? '.docx' : '.note'}
+          </Text>
+        </View>
+      )}
+      {kind === 'note' && (
+        <View>
+          <StylePicker value={o.template} onChange={t => set({template: t})} />
+          <Text style={ui.subLabel}>Handwriting recognition</Text>
+          <Seg
+            options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'Real-time'}]}
+            value={o.recognition ? 'on' : 'off'}
+            onChange={v => set({recognition: v === 'on' ? true : undefined})}
+          />
+          <Text style={ui.subLabel}>Orientation</Text>
+          <Seg
+            options={[{v: 'p', label: 'Portrait'}, {v: 'l', label: 'Landscape'}]}
+            value={o.landscape ? 'l' : 'p'}
+            onChange={v => set({landscape: v === 'l' ? true : undefined})}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -1891,7 +1953,6 @@ function TextField({value, onSave, tags}: {value: string; onSave: (t: string) =>
 const KIND_NAMES: Record<CreateKind, string> = {note: 'Note', drawing: 'Drawing (Atelier)', doc: 'Document (.docx)'};
 /** Symbols offered for a Quick create button (from the block-icon catalogue). */
 const CREATE_ICON_CHOICES = ['✎', '✏', '✒', '▤', '✿', '✉', '☕', '★', '◷', '⚑', '☐', '⌂', '●', '◆'];
-const NAME_TAGS = ['{stamp}', '{date}', '{time}', '{day}', '{week}', '{folder}'];
 
 /** Quick create: the block's buttons (＋ ▲ ▼ ✕ 🔧) and their layout. */
 function QuickCreateEditor({i, zone, update, openModal}: EditorProps<'quick'>) {
@@ -1964,12 +2025,9 @@ function QuickCreateEditor({i, zone, update, openModal}: EditorProps<'quick'>) {
   );
 }
 
-/** One Quick create button's settings. Only what applies to its kind shows:
- *  Atelier asks for a drawing's name and canvas itself. */
+/** One Quick create button's settings: its own (label, icon, kind, on tap, name
+ *  taken), then the note options shared with daily notes. */
 function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partial<CreatePreset>) => void; openModal: (m: Modal) => void}) {
-  const now = new Date();
-  const ext = p.kind === 'doc' ? '.docx' : '.note';
-  const where = (p.byMonth ? monthFolder(p.folder, now) : p.folder).replace('/storage/emulated/0/', '');
   return (
     <View style={{borderWidth: 2, borderColor: '#000000', borderRadius: 6, padding: 10, marginTop: 4, marginBottom: 12}}>
       <Text style={ui.subLabel}>Label</Text>
@@ -1991,52 +2049,9 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
           set(patch);
         }}
       />
-      <Text style={ui.subLabel}>Folder</Text>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {where}</Text>
-      <View style={ui.row}>
-        <Btn
-          small
-          label="Choose a folder…"
-          onPress={() => openModal({kind: 'folder', start: p.folder, onPick: f => set({folder: f})})}
-        />
-      </View>
-      <Seg
-        options={[
-          {v: 'off', label: 'In this folder'},
-          {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
-        ]}
-        value={p.byMonth ? 'on' : 'off'}
-        onChange={v => set({byMonth: v === 'on' ? true : undefined})}
-      />
-      {p.kind === 'drawing' ? (
-        <Text style={[ui.itemText, {marginTop: 6}]}>
-          A tap opens Atelier's “new drawing” screen in this folder: Atelier asks for the name and the canvas size.
-        </Text>
-      ) : (
+      <NoteOptionsEditor o={p} set={set} openModal={openModal} kind={p.kind} />
+      {p.kind !== 'drawing' && (
         <View>
-          <Text style={ui.subLabel}>Name</Text>
-          <TextField value={p.name} onSave={t => set({name: t.trim() || '{stamp}'})} tags={NAME_TAGS} />
-          <Text style={[ui.itemText, {marginBottom: 6}]}>
-            Now: {fillName(p.name, now, undefined, p.folder)}
-            {ext}
-          </Text>
-          {p.kind === 'note' && (
-            <View>
-              <StylePicker value={p.template} onChange={t => set({template: t})} />
-              <Text style={ui.subLabel}>Handwriting recognition</Text>
-              <Seg
-                options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'Real-time'}]}
-                value={p.recognition ? 'on' : 'off'}
-                onChange={v => set({recognition: v === 'on' ? true : undefined})}
-              />
-              <Text style={ui.subLabel}>Orientation</Text>
-              <Seg
-                options={[{v: 'p', label: 'Portrait'}, {v: 'l', label: 'Landscape'}]}
-                value={p.landscape ? 'l' : 'p'}
-                onChange={v => set({landscape: v === 'l' ? true : undefined})}
-              />
-            </View>
-          )}
           <Text style={ui.subLabel}>On tap</Text>
           <Seg
             options={[{v: 'ask', label: 'Confirm the name and folder'}, {v: 'direct', label: 'Create right away'}]}
@@ -2134,7 +2149,7 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
             update(c => {
               const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
               z.tap = v as CalendarTap;
-              if (v === 'daily' && !z.daily) z.daily = {folder: DAILY_DEFAULT_FOLDER, name: 'iso'};
+              if (v === 'daily' && !z.daily) z.daily = {...DAILY_DEFAULT};
             })
           }
         />

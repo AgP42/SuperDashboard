@@ -136,10 +136,6 @@ export function monthTitle(year: number, month: number, locale?: string): string
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Daily-note file name formats (Calendar block, "Daily notes" tap mode). A closed
- *  list on purpose: the name is the only link between a day and its note. */
-export type DailyName = 'iso' | 'iso-day' | 'dmy';
-
 /** Short weekday name in `locale` ("Mon", "Lun"), English if Intl is missing. */
 export function shortDayName(d: Date, locale?: string): string {
   let name = '';
@@ -155,14 +151,6 @@ export function shortDayName(d: Date, locale?: string): string {
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-/** A day's note name, without ".note": 2026-12-14 · 2026-12-14 Mon · 14-12-2026. */
-export function dailyName(d: Date, fmt: DailyName, locale?: string): string {
-  const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  if (fmt === 'iso-day') return `${iso} ${shortDayName(d, locale)}`;
-  if (fmt === 'dmy') return `${pad2(d.getDate())}-${pad2(d.getMonth() + 1)}-${d.getFullYear()}`;
-  return iso;
-}
-
 /** The month folder a file goes into when "by month" is on: `<folder>/2026_12`. */
 export function monthFolder(folder: string, d: Date): string {
   return `${folder.replace(/\/+$/, '')}/${d.getFullYear()}_${pad2(d.getMonth() + 1)}`;
@@ -171,18 +159,30 @@ export function monthFolder(folder: string, d: Date): string {
 /** Characters a Supernote file name can't hold. */
 const BAD_NAME_CHARS = /[/\\:*?"<>|]/g;
 
+/** Name tags that change with the time of day: the calendar's daily notes
+ *  can't use them (a day's note is found again by its name). */
+export const TIME_TAGS = ['{stamp}', '{time}'];
+/** Name tags that only depend on the day (and the folder). */
+export const DAY_TAGS = ['{date}', '{day}', '{week}', '{yyyy}', '{mm}', '{dd}', '{folder}'];
+
+/** The pre-2.5.4 daily-note name choices, as name formats. */
+export const LEGACY_DAILY_NAMES: Record<string, string> = {iso: '{date}', 'iso-day': '{date} {day}', dmy: '{dd}-{mm}-{yyyy}'};
+
 /**
- * A Quick create name format filled in for `d`:
+ * A new note's name format filled in for `d` (Quick create and daily notes):
  *  {stamp} 20261211_220039 (the Supernote's own default) · {date} 2026-12-11 ·
- *  {time} 2200 · {day} Fri · {week} W50 · {folder} the preset's folder name
- *  (not the month sub-folder). An unknown {tag} is left as typed, so a typo
- *  shows in the name. Characters a file name can't hold become "_"; an empty
- *  result falls back to {stamp}.
+ *  {time} 2200 · {day} Fri · {week} W50 · {yyyy} 2026 · {mm} 12 · {dd} 11 ·
+ *  {folder} the folder's own name (not the month sub-folder). An unknown {tag}
+ *  is left as typed, so a typo shows in the name. Characters a file name can't
+ *  hold become "_"; an empty result falls back to {stamp}.
  */
 export function fillName(format: string, d: Date, locale?: string, folder?: string): string {
-  const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const yyyy = String(d.getFullYear());
+  const mm = pad2(d.getMonth() + 1);
+  const dd = pad2(d.getDate());
+  const date = `${yyyy}-${mm}-${dd}`;
   const time = `${pad2(d.getHours())}${pad2(d.getMinutes())}`;
-  const stamp = `${date.replace(/-/g, '')}_${time}${pad2(d.getSeconds())}`;
+  const stamp = `${yyyy}${mm}${dd}_${time}${pad2(d.getSeconds())}`;
   const folderName = (folder ?? '').replace(/\/+$/, '').split('/').pop() ?? '';
   const tags: Record<string, string> = {
     stamp,
@@ -190,6 +190,9 @@ export function fillName(format: string, d: Date, locale?: string, folder?: stri
     time,
     day: shortDayName(d, locale),
     week: `W${pad2(isoWeek(d))}`,
+    yyyy,
+    mm,
+    dd,
     folder: folderName,
   };
   const out = format.replace(/\{(\w+)\}/g, (m, k: string) => tags[k.toLowerCase()] ?? m);

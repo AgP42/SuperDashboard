@@ -392,12 +392,15 @@ block keeps the same height every month.
 - **Region format** sets the month and day names (and the "Auto" week start).
 - **When you tap the calendar**: **Nothing**, **Open a shortcut** (the Supernote **Calendar app**,
   **another app**, **a note or a folder**, for a planner or journal), or **Daily notes**.
-- **Daily notes**: tap a day to open its note. A day without a note gets a new one, in the folder you
-  choose (`Note/Daily` by default), with the template you choose; for a day other than today you're
-  asked first. Days that already have a note show a dot. The note is found by its name: pick
-  **2026-12-14**, **2026-12-14 Mon** or **14-12-2026**. Changing the format, or renaming a note, doesn't
-  rename anything, so those notes aren't found any more. **One folder per month** files each note in a
-  sub-folder such as `Note/Daily/2026_12`.
+- **Daily notes**: tap a day to open its note. A day without a note gets a new one; for a day other
+  than today you're asked first. Days that already have a note show a dot. A daily note has the same
+  settings as a Quick create note (see 4.16): **folder** (`Note/Daily` by default), optionally **a
+  folder per month** (`Note/Daily/2026_12`), **name**, **template**, **handwriting recognition** and
+  **orientation**. The note is found again by its name, so the name is built from the day only:
+  `{date}` (the default), `{day}`, `{week}`, `{yyyy}`, `{mm}`, `{dd}`, `{folder}`, not `{stamp}` or
+  `{time}`. Changing the name, or renaming a note, doesn't rename anything, so those notes aren't
+  found any more. Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
+  14-12-2026 is `{dd}-{mm}-{yyyy}`.
 
 | The Calendar block | Its configuration |
 |---|---|
@@ -444,6 +447,7 @@ Each button has:
 | `{time}` | hours and minutes | 2200 |
 | `{day}` | short weekday, in the device's language | Fri |
 | `{week}` | ISO week number | W50 |
+| `{yyyy}` `{mm}` `{dd}` | year, month, day apart | 2026 · 12 · 11 |
 | `{folder}` | the button's folder name (not the month folder) | Meetings management |
 
 - for a note: its **template** (a Supernote one or one of your own images in MyStyle),
