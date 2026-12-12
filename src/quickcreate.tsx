@@ -9,7 +9,7 @@
 import React, {useEffect, useState} from 'react';
 import {Modal, NativeModules, ScrollView, Text, TextInput, TouchableOpacity, View} from 'react-native';
 
-import {CreateDisplay, CreatePreset} from './config';
+import {CREATE_LABELS, CreateDisplay, CreatePreset} from './config';
 import {createDrawing, createFile, extOf, fileExists, presetFolder, presetName} from './create';
 import {fillName} from './dates';
 import {ui} from './ui';
@@ -47,6 +47,8 @@ export function QuickCreateButtons({presets, display, s, font}: {presets: Create
     <View>
       <View style={display === 'list' ? undefined : ui.itemsWrap}>
         {presets.map((p, i) => {
+          // A button cleared of both label and icon would be a blank box.
+          const label = p.label || (p.icon ? '' : CREATE_LABELS[p.kind]);
           if (display === 'icons') {
             return (
               <TouchableOpacity
@@ -54,9 +56,11 @@ export function QuickCreateButtons({presets, display, s, font}: {presets: Create
                 onPress={() => void tap(p)}
                 style={{width: tile, minHeight: tile, borderWidth: 1.5, borderColor: '#000000', borderRadius: 8, marginRight: 8 * s, marginBottom: 8 * s, alignItems: 'center', justifyContent: 'center', padding: 4 * s}}>
                 {p.icon ? <Text style={[{fontSize: 30 * s, color: '#000000'}, ff]}>{p.icon}</Text> : null}
-                <Text style={[{fontSize: 12 * s, color: '#000000', textAlign: 'center', marginTop: 2 * s}, ff]} numberOfLines={2}>
-                  {p.label}
-                </Text>
+                {label ? (
+                  <Text style={[{fontSize: 12 * s, color: '#000000', textAlign: 'center', marginTop: 2 * s}, ff]} numberOfLines={2}>
+                    {label}
+                  </Text>
+                ) : null}
               </TouchableOpacity>
             );
           }
@@ -64,8 +68,8 @@ export function QuickCreateButtons({presets, display, s, font}: {presets: Create
             return (
               <TouchableOpacity key={i} onPress={() => void tap(p)}>
                 <Text style={[ui.appTile, {fontSize: 14 * s, paddingVertical: 6 * s}, ff]}>
-                  {p.icon ? p.icon + ' ' : ''}
-                  {p.label}
+                  {p.icon && label ? p.icon + ' ' : p.icon}
+                  {label}
                 </Text>
               </TouchableOpacity>
             );
@@ -73,7 +77,7 @@ export function QuickCreateButtons({presets, display, s, font}: {presets: Create
           return (
             <TouchableOpacity key={i} onPress={() => void tap(p)} style={{flexDirection: 'row', alignItems: 'center', paddingVertical: 6 * s}}>
               <Text style={[{fontSize: 18 * s, color: '#000000', width: 28 * s}, ff]}>{p.icon}</Text>
-              <Text style={[{fontSize: 14 * s, color: '#000000', fontWeight: '600'}, ff]}>{p.label}</Text>
+              <Text style={[{fontSize: 14 * s, color: '#000000', fontWeight: '600'}, ff]}>{label}</Text>
               <Text style={[{fontSize: 11 * s, color: '#666666', marginLeft: 8 * s, flex: 1}, ff]} numberOfLines={1}>
                 {short(p.folder)}
               </Text>

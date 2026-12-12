@@ -446,16 +446,17 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
      * type = "create". The activity isn't exported, but the plugin host runs as
      * the system user, like the Files app. From SuperHubOne 1.2.3 by
      * weedwhitesandwine (which names the file .doc; the Files app uses .docx).
+     * create = false opens an existing document the same way, without "type".
      */
     @ReactMethod
-    public void newTypedDocument(String path, Promise promise) {
+    public void typedDocument(String path, boolean create, Promise promise) {
         try {
             File f = new File(path);
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setComponent(new ComponentName("com.supernote.document", "com.supernote.document.smartoffice.DocEditorActivity"));
             intent.putExtra("file_path", path);
             intent.putExtra("currentPath", f.getParent());
-            intent.putExtra("type", "create");
+            if (create) intent.putExtra("type", "create");
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getReactApplicationContext().startActivity(intent);
             promise.resolve(true);

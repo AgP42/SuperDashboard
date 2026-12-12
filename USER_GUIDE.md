@@ -393,7 +393,7 @@ block keeps the same height every month.
 - **When you tap the calendar**: **Nothing**, **Open a shortcut** (the Supernote **Calendar app**,
   **another app**, **a note or a folder**, for a planner or journal), or **Daily notes**.
 - **Daily notes**: tap a day to open its note. A day without a note gets a new one, in the folder you
-  choose (`Note/Daily` by default), with the page style you choose; for a day other than today you're
+  choose (`Note/Daily` by default), with the template you choose; for a day other than today you're
   asked first. Days that already have a note show a dot. The note is found by its name: pick
   **2026-12-14**, **2026-12-14 Mon** or **14-12-2026**. Changing the format, or renaming a note, doesn't
   rename anything, so those notes aren't found any more. **One folder per month** files each note in a
@@ -446,7 +446,7 @@ Each button has:
 | `{week}` | ISO week number | W50 |
 | `{folder}` | the button's folder name (not the month folder) | Meetings management |
 
-- for a note: its **page style** (a Supernote style or one of your templates in MyStyle),
+- for a note: its **template** (a Supernote one or one of your own images in MyStyle),
   **handwriting recognition** (off or real-time) and **orientation**;
 - **On tap**: confirm the name and folder first, or create right away;
 - **If the name is already taken**: open that file (handy for one note a day, named `{date}`) or make

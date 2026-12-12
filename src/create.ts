@@ -76,7 +76,18 @@ export async function createFile(p: CreatePreset, folder: string, base: string):
   if (await fileExists(path)) {
     if ((p.ifExists ?? 'open') === 'open') {
       log(`open existing ${p.kind}`);
-      await openFile(path, 0);
+      if (p.kind !== 'doc') {
+        await openFile(path, 0);
+        return;
+      }
+      // The generic opener only knows notes, PDFs and books: a .docx goes back to
+      // the document editor, as the Files app opens one.
+      try {
+        await DashboardNative.typedDocument(path, false);
+        leavePlugin();
+      } catch (e: any) {
+        await failed('open the document', e);
+      }
       return;
     }
     base = await uniqueName(base, n => fileExists(`${folder}/${n}${ext}`));
@@ -84,7 +95,7 @@ export async function createFile(p: CreatePreset, folder: string, base: string):
   }
   try {
     await ensureDir(folder);
-    if (p.kind === 'doc') await DashboardNative.newTypedDocument(path);
+    if (p.kind === 'doc') await DashboardNative.typedDocument(path, true);
     else await DashboardNative.newNoteInNotes(folder, base, p.template || 'style_white', p.recognition ? 1 : 0, !!p.landscape);
     invalidateDirs([folder, parentDir(folder)]);
     log(`created ${p.kind}${p.template ? ' (template)' : ''}${p.recognition ? ' rtr' : ''}${p.landscape ? ' landscape' : ''}`);

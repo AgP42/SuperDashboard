@@ -21,6 +21,9 @@ import {
   calendarTap,
   CalendarTap,
   ClockStyle,
+  CREATE_FOLDERS,
+  CREATE_ICONS,
+  CREATE_LABELS,
   CreateKind,
   CreatePreset,
   DAILY_DEFAULT_FOLDER,
@@ -74,6 +77,7 @@ interface Pick {
 type Modal =
   | null
   | {kind: 'shortcuts'; foldersOnly?: boolean; onDone: (picks: Pick[]) => void} // multi-select folders/notes/PDFs/EPUBs
+  | {kind: 'folder'; start?: string; onPick: (path: string) => void} // one folder: opens on `start`, "Use this folder"
   | {kind: 'apps'; onDone: (apps: {label: string; component: string}[]) => void}
   | {kind: 'kw'; folders: string[]; onPick: (kw: string) => void}
   | {kind: 'profiles'; cfg: DashboardConfig; onLoad: (c: DashboardConfig) => void};
@@ -102,8 +106,38 @@ export function SettingsScreen(): React.JSX.Element {
   const goBack = () => setStep(s => Math.max(1, s - 1));
 
   if (!cfg) return <View style={ui.container}><Text style={ui.hint}>loading…</Text></View>;
-  if (modal) return <ModalHost modal={modal} close={() => setModal(null)} />;
 
+  // A picker (folders, apps, keywords, saved configs) is drawn OVER the settings,
+  // which stay mounted underneath: closing it returns to the same scroll position
+  // with the same block and button still open (replacing the screen rebuilt it
+  // from the top).
+  return (
+    <View style={{flex: 1}}>
+      <SettingsBody cfg={cfg} step={step} update={update} setModal={setModal} goNext={goNext} goBack={goBack} />
+      {modal && (
+        <View style={[StyleSheet.absoluteFill, {backgroundColor: '#ffffff'}]}>
+          <ModalHost modal={modal} close={() => setModal(null)} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function SettingsBody({
+  cfg,
+  step,
+  update,
+  setModal,
+  goNext,
+  goBack,
+}: {
+  cfg: DashboardConfig;
+  step: number;
+  update: UP;
+  setModal: (m: Modal) => void;
+  goNext: () => void;
+  goBack: () => void;
+}) {
   return (
     <View style={ui.container}>
       <View style={ui.header}>
@@ -1182,6 +1216,7 @@ function EditableTitle({value, onSave}: {value: string; onSave: (t: string) => v
 // ===== modals ==============================================================
 function ModalHost({modal, close}: {modal: NonNullable<Modal>; close: () => void}) {
   if (modal.kind === 'shortcuts') return <ShortcutBrowser foldersOnly={modal.foldersOnly} onDone={p => {modal.onDone(p); close();}} onClose={close} />;
+  if (modal.kind === 'folder') return <FolderPicker start={modal.start} onPick={f => {modal.onPick(f); close();}} onClose={close} />;
   if (modal.kind === 'apps') return <AppPickerModal onDone={as => {modal.onDone(as); close();}} onClose={close} />;
   if (modal.kind === 'kw') return <KeywordPicker folders={modal.folders} onPick={k => {modal.onPick(k); close();}} onClose={close} />;
   return <ProfilesModal cfg={modal.cfg} onLoad={c => {modal.onLoad(c); close();}} onClose={close} />;
@@ -1275,13 +1310,16 @@ const fileGlyph = (name: string) =>
 
 /** Directory-navigation state for the browser modal: stays within the storage
  *  volume it is on (internal or an SD card); `roots` lets the UI switch volume. */
-function useDirBrowser() {
-  const [dir, setDir] = useState(NOTE_START);
+function useDirBrowser(start = NOTE_START) {
+  const [dir, setDir] = useState(start);
   const [entries, setEntries] = useState<any[]>([]);
   const [roots, setRoots] = useState<StorageRoot[]>([{label: 'Internal', root: STORAGE_ROOT}]);
   const load = async (d: string) => {setEntries(await listDirSorted(d)); setDir(d);};
   useEffect(() => {
-    load(NOTE_START);
+    // A folder that doesn't exist yet (a month folder, say) opens on its parent.
+    DashboardNative.fileExists(start)
+      .catch(() => false)
+      .then((ok: boolean) => load(ok ? start : start === NOTE_START ? NOTE_START : start.substring(0, start.lastIndexOf('/')) || NOTE_START));
     storageRoots().then(setRoots);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const root = roots.find(r => dir === r.root || dir.startsWith(r.root + '/'))?.root ?? STORAGE_ROOT;
@@ -1537,6 +1575,46 @@ function RecentEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 
   );
 }
 
+/** Pick ONE folder: browse into it, then "Use this folder" (the folder shown). */
+function FolderPicker({start, onPick, onClose}: {start?: string; onPick: (path: string) => void; onClose: () => void}) {
+  const {dir, entries, load, up, atRoot, roots, root} = useDirBrowser(start || NOTE_START);
+  const folders = entries.filter(e => e.isDir);
+  return (
+    <View style={ui.container}>
+      <View style={ui.header}>
+        <Text style={ui.wizTitle}>Choose a folder</Text>
+        <View style={ui.headerBtns}>
+          <TouchableOpacity style={ui.navBtn} onPress={onClose}>
+            <Text style={ui.navBtnText}>✕ Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[ui.navBtn, ui.navBtnPri, {marginLeft: 8}]} onPress={() => onPick(dir.replace(/\/+$/, ''))}>
+            <Text style={[ui.navBtnText, ui.navBtnTextPri]}>✓ Use this folder</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      {roots.length > 1 && (
+        <View style={ui.row}>
+          {roots.map(r => (
+            <Btn key={r.root} label={(r.root === root ? '● ' : '') + r.label} onPress={() => load(r.root)} small />
+          ))}
+        </View>
+      )}
+      <View style={ui.row}>
+        <Btn label="⬆ Up" onPress={up} disabled={atRoot} small />
+      </View>
+      <Text style={[ui.itemText, {fontWeight: '600'}]}>📁 {dir.replace(STORAGE_ROOT + '/', '') || 'Internal storage'}</Text>
+      <ScrollView style={ui.pickerFull}>
+        {folders.length === 0 && <Text style={[ui.empty, {padding: 10}]}>(no sub-folder)</Text>}
+        {folders.map((e, i) => (
+          <TouchableOpacity key={i} style={ui.pickerRow} onPress={() => load(e.path)}>
+            <Text style={ui.pickerRowText}>📁 {e.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
 function newZone(type: Zone['type']): Zone {
   if (type === 'shortcuts') return {type, title: 'Shortcuts', items: []};
   if (type === 'stars') return {type, title: 'Stars', folders: [], noteSort: 'recent'};
@@ -1674,6 +1752,7 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
       const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
       z.daily = {...(z.daily ?? d), ...patch};
       if (z.daily.template === undefined) delete z.daily.template;
+      if (!z.daily.byMonth) delete z.daily.byMonth;
     });
   const today = new Date();
   return (
@@ -1683,21 +1762,10 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
         first). Days that have a note show a dot.
       </Text>
       <Text style={ui.subLabel}>Folder</Text>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {d.folder.replace('/storage/emulated/0/', '')}</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {(d.byMonth ? monthFolder(d.folder, today) : d.folder).replace('/storage/emulated/0/', '')}</Text>
       <View style={ui.row}>
-        <Btn
-          small
-          label="Choose a folder…"
-          onPress={() => openModal({kind: 'shortcuts', foldersOnly: true, onDone: picks => picks[0] && setD({folder: picks[0].path.replace(/\/+$/, '')})})}
-        />
+        <Btn small label="Choose a folder…" onPress={() => openModal({kind: 'folder', start: d.folder, onPick: f => setD({folder: f})})} />
       </View>
-      <Text style={ui.subLabel}>File name (changing it doesn't rename the notes already made)</Text>
-      <Seg
-        options={(['iso', 'iso-day', 'dmy'] as DailyName[]).map(f => ({v: f, label: dailyName(today, f, zone.locale)}))}
-        value={d.name}
-        onChange={v => setD({name: v as DailyName})}
-      />
-      <Text style={ui.subLabel}>Folders</Text>
       <Seg
         options={[
           {v: 'off', label: 'All in this folder'},
@@ -1706,12 +1774,18 @@ function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>)
         value={d.byMonth ? 'on' : 'off'}
         onChange={v => setD({byMonth: v === 'on' ? true : undefined})}
       />
+      <Text style={ui.subLabel}>File name (changing it doesn't rename the notes already made)</Text>
+      <Seg
+        options={(['iso', 'iso-day', 'dmy'] as DailyName[]).map(f => ({v: f, label: dailyName(today, f, zone.locale)}))}
+        value={d.name}
+        onChange={v => setD({name: v as DailyName})}
+      />
       <StylePicker value={d.template} onChange={t => setD({template: t})} />
     </View>
   );
 }
 
-/** Page style of a new note: the Supernote's styles, then the user's own
+/** Template of a new note: the Supernote's styles, then the user's own
  *  templates (images in MyStyle), listed only when opened (it reads folders). */
 function StylePicker({value, onChange}: {value?: string; onChange: (t: string | undefined) => void}) {
   const [styles, setStyles] = useState<{system: string[]; mine: string[]} | null>(null);
@@ -1735,15 +1809,15 @@ function StylePicker({value, onChange}: {value?: string; onChange: (t: string | 
   };
   return (
     <View>
-      <Text style={ui.subLabel}>Page style of a new note</Text>
+      <Text style={ui.subLabel}>Template of a new note</Text>
       <Text style={[ui.itemText, {marginBottom: 6}]}>{templateLabel(value)}</Text>
       <View style={ui.row}>
-        <Btn small label={picking ? 'Close the list' : 'Choose a style…'} onPress={() => setPicking(x => !x)} />
+        <Btn small label={picking ? 'Close the list' : 'Choose a template…'} onPress={() => setPicking(x => !x)} />
       </View>
       {picking && !styles && <Text style={ui.empty}>loading…</Text>}
       {picking && styles && (
         <View>
-          <Text style={ui.subLabel}>Supernote styles</Text>
+          <Text style={ui.subLabel}>Supernote templates</Text>
           <View style={ui.row}>{styles.system.map(t => chip(t, templateLabel(t)))}</View>
           {styles.mine.length > 0 && <Text style={ui.subLabel}>Your templates (images in MyStyle)</Text>}
           {styles.mine.length > 0 && <View style={ui.row}>{styles.mine.map(t => chip(t, templateLabel(t)))}</View>}
@@ -1755,44 +1829,66 @@ function StylePicker({value, onChange}: {value?: string; onChange: (t: string | 
 
 /** A one-line text setting: saves as you type (debounced) and on Done / tap
  *  away, like the block title (handwriting converted to text may not fire Done). */
-function TextField({value, onSave}: {value: string; onSave: (t: string) => void}) {
+function TextField({value, onSave, tags}: {value: string; onSave: (t: string) => void; tags?: string[]}) {
   const [t, setT] = useState(value);
   const focused = useRef(false);
   useEffect(() => {
     if (!focused.current) setT(value);
   }, [value]);
+  // A typed value not saved yet: saved when the debounce fires, on Done / blur,
+  // and also if the field goes away first (closing 🔧 must not lose it).
+  const pending = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clear = () => {
+  const save = useRef(onSave);
+  save.current = onSave;
+  const flush = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    if (pending.current !== null) {
+      const v = pending.current;
+      pending.current = null;
+      save.current(v);
+    }
   };
-  useEffect(() => clear, []);
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const change = (n: string, now = false) => {
+    setT(n);
+    pending.current = n;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = now ? null : setTimeout(flush, 700);
+    if (now) flush();
+  };
   return (
-    <TextInput
-      style={[ui.titleInput, {marginBottom: 6}]}
-      value={t}
-      onChangeText={n => {
-        setT(n);
-        clear();
-        timer.current = setTimeout(() => onSave(n), 700);
-      }}
-      onFocus={() => {
-        focused.current = true;
-      }}
-      onEndEditing={() => {
-        focused.current = false;
-        clear();
-        onSave(t);
-      }}
-      autoCapitalize="none"
-      autoCorrect={false}
-      returnKeyType="done"
-      blurOnSubmit
-    />
+    <View>
+      <TextInput
+        style={[ui.titleInput, {marginBottom: 6}]}
+        value={t}
+        onChangeText={n => change(n)}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onEndEditing={() => {
+          focused.current = false;
+          flush();
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
+        blurOnSubmit
+      />
+      {tags && (
+        <View style={ui.row}>
+          {tags.map(tag => (
+            // Added to what is in the field now, typed or not, and saved at once.
+            <Mini key={tag} label={tag} onPress={() => change(`${t}${t === '' || t.endsWith(' ') ? '' : ' '}${tag}`, true)} />
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 
-const KIND_NAMES: Record<CreateKind, string> = {note: 'note', drawing: 'Atelier drawing', doc: 'document (.docx)'};
+const KIND_NAMES: Record<CreateKind, string> = {note: 'Note', drawing: 'Drawing (Atelier)', doc: 'Document (.docx)'};
 /** Symbols offered for a Quick create button (from the block-icon catalogue). */
 const CREATE_ICON_CHOICES = ['✎', '✏', '✒', '▤', '✿', '✉', '☕', '★', '◷', '⚑', '☐', '⌂', '●', '◆'];
 const NAME_TAGS = ['{stamp}', '{date}', '{time}', '{day}', '{week}', '{folder}'];
@@ -1875,7 +1971,7 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
   const ext = p.kind === 'doc' ? '.docx' : '.note';
   const where = (p.byMonth ? monthFolder(p.folder, now) : p.folder).replace('/storage/emulated/0/', '');
   return (
-    <View style={{borderLeftWidth: 2, borderColor: '#000000', paddingLeft: 10, marginBottom: 10}}>
+    <View style={{borderWidth: 2, borderColor: '#000000', borderRadius: 6, padding: 10, marginTop: 4, marginBottom: 12}}>
       <Text style={ui.subLabel}>Label</Text>
       <TextField value={p.label} onSave={t => set({label: t.trim()})} />
       <Text style={ui.subLabel}>Icon</Text>
@@ -1884,7 +1980,16 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
       <Seg
         options={(['note', 'drawing', 'doc'] as CreateKind[]).map(k => ({v: k, label: KIND_NAMES[k]}))}
         value={p.kind}
-        onChange={v => set({kind: v as CreateKind})}
+        onChange={v => {
+          // The label, icon and folder follow the new kind while they are still
+          // the old kind's defaults; anything the user set stays.
+          const k = v as CreateKind;
+          const patch: Partial<CreatePreset> = {kind: k};
+          if (p.label === CREATE_LABELS[p.kind]) patch.label = CREATE_LABELS[k];
+          if (p.icon === CREATE_ICONS[p.kind]) patch.icon = CREATE_ICONS[k];
+          if (p.folder === CREATE_FOLDERS[p.kind]) patch.folder = CREATE_FOLDERS[k];
+          set(patch);
+        }}
       />
       <Text style={ui.subLabel}>Folder</Text>
       <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {where}</Text>
@@ -1892,7 +1997,7 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
         <Btn
           small
           label="Choose a folder…"
-          onPress={() => openModal({kind: 'shortcuts', foldersOnly: true, onDone: picks => picks[0] && set({folder: picks[0].path.replace(/\/+$/, '')})})}
+          onPress={() => openModal({kind: 'folder', start: p.folder, onPick: f => set({folder: f})})}
         />
       </View>
       <Seg
@@ -1910,12 +2015,7 @@ function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partia
       ) : (
         <View>
           <Text style={ui.subLabel}>Name</Text>
-          <TextField value={p.name} onSave={t => set({name: t.trim() || '{stamp}'})} />
-          <View style={ui.row}>
-            {NAME_TAGS.map(tag => (
-              <Mini key={tag} label={tag} onPress={() => set({name: `${p.name}${p.name.endsWith(' ') || !p.name ? '' : ' '}${tag}`})} />
-            ))}
-          </View>
+          <TextField value={p.name} onSave={t => set({name: t.trim() || '{stamp}'})} tags={NAME_TAGS} />
           <Text style={[ui.itemText, {marginBottom: 6}]}>
             Now: {fillName(p.name, now, undefined, p.folder)}
             {ext}

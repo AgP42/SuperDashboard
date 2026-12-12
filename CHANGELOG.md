@@ -10,18 +10,23 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.2 — 2026-12-12
+## v2.5.3 — 2026-12-12
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
   (.docx) in its own folder: a "Daily", a "Meeting", a "Sketch"… Each button has its label, icon,
   folder (optionally one sub-folder per month, such as 2026_12) and name, built from {stamp}, {date},
-  {time}, {day}, {week} and {folder}. A note also has its page style, handwriting recognition and
+  {time}, {day}, {week} and {folder}. A note also has its template, handwriting recognition and
   orientation. A tap shows the name and folder, both changeable, before Create. A drawing opens
   Atelier's own "new drawing" screen in the folder.
 
 ### Improved
 - **Calendar daily notes: one folder per month**, if you like (`Note/Daily/2026_12`).
+- **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
+  were, with the same block still open (it used to jump back to the top of the page).
+- **Choosing one folder** (daily notes, Quick create) opens on the current folder, with a
+  **Use this folder** button, instead of the multi-select list.
+- "Page style" is now called **template**, as on the Supernote.
 
 ---
 
