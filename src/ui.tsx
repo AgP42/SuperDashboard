@@ -5,7 +5,8 @@ import {StyleSheet, Text, TouchableOpacity} from 'react-native';
 import {Theme} from './config';
 
 /** Glyph for a file target (📕 pdf / 📄 note). */
-export const fileGlyph = (path: string) => (/\.pdf$/i.test(path) ? '📕' : /\.epub$/i.test(path) ? '📗' : '📄');
+export const fileGlyph = (path: string) =>
+  /\.pdf$/i.test(path) ? '📕' : /\.epub$/i.test(path) ? '📗' : /\.docx$/i.test(path) ? '📝' : '📄';
 
 /** A button that adopts the chosen design (border weight/colour), font and text
  *  size: used by the dashboard header and the in-card Refresh buttons so they

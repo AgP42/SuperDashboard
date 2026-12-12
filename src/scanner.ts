@@ -581,7 +581,7 @@ async function scanKeywordsImpl(
 
 // ---- Recent-modified fallback (Chauvet blocks /Recent from FILE:READ) --------
 const RECENT_ROOTS = ['/storage/emulated/0/Note', '/storage/emulated/0/Document'];
-const RECENT_EXT = /\.(note|pdf|epub)$/i;
+const RECENT_EXT = /\.(note|pdf|epub|docx)$/i;
 let recentCache: {at: number; files: string[]} | null = null;
 const RECENT_TTL = 5_000; // only dedupes the simultaneous reads at dashboard open: notes are saved ~30 s after
 // closing, so a longer cache hid the file just opened (Recent looked frozen in quick tests).
@@ -763,7 +763,7 @@ export function basename(path: string): string {
 }
 
 export function noteTitle(path: string): string {
-  return basename(path).replace(/\.(note|pdf|epub)$/i, '');
+  return basename(path).replace(/\.(note|pdf|epub|docx)$/i, '');
 }
 
 export function parentFolder(path: string): string {

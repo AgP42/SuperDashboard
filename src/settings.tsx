@@ -1313,9 +1313,9 @@ async function listDirSorted(d: string): Promise<any[]> {
     return [];
   }
 }
-const isOpenableFile = (name: string) => /\.(note|pdf|epub)$/i.test(name);
+const isOpenableFile = (name: string) => /\.(note|pdf|epub|docx)$/i.test(name);
 const fileGlyph = (name: string) =>
-  /\.pdf$/i.test(name) ? '📕 ' : /\.epub$/i.test(name) ? '📗 ' : /\.note$/i.test(name) ? '📄 ' : '   ';
+  /\.pdf$/i.test(name) ? '📕 ' : /\.epub$/i.test(name) ? '📗 ' : /\.docx$/i.test(name) ? '📝 ' : /\.note$/i.test(name) ? '📄 ' : '   ';
 
 /** Directory-navigation state for the browser modal: stays within the storage
  *  volume it is on (internal or an SD card); `roots` lets the UI switch volume. */
@@ -1814,6 +1814,12 @@ function NoteOptionsEditor({
         value={o.byMonth ? 'on' : 'off'}
         onChange={v => set({byMonth: v === 'on' ? true : undefined})}
       />
+      {daily && (
+        <Text style={[ui.itemText, {marginTop: 4}]}>
+          A day's note is only looked for where a new one would go: after changing the folder or this option, the notes
+          already made elsewhere lose their dot (move them to see them again).
+        </Text>
+      )}
       {kind === 'drawing' ? (
         <Text style={[ui.itemText, {marginTop: 6}]}>
           A tap opens Atelier's “new drawing” screen in this folder: Atelier asks for the name and the canvas size.

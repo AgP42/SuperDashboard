@@ -100,18 +100,7 @@ async function makeFile(p: Making, folder: string, base: string): Promise<void> 
   if (await fileExists(path)) {
     if ((p.ifExists ?? 'open') === 'open') {
       log(`open existing ${p.kind ?? 'note'}`);
-      if (p.kind !== 'doc') {
-        await openFile(path, 0);
-        return;
-      }
-      // The generic opener only knows notes, PDFs and books: a .docx goes back to
-      // the document editor, as the Files app opens one.
-      try {
-        await DashboardNative.typedDocument(path, false);
-        leavePlugin();
-      } catch (e: any) {
-        await failed('open the document', e);
-      }
+      await openFile(path, 0); // a .docx goes to the document editor
       return;
     }
     base = await uniqueName(base, n => fileExists(`${folder}/${n}${ext}`));

@@ -112,6 +112,12 @@ async function openViaSdk(path: string, sdkPage: number): Promise<boolean> {
 /** Open a file target: note editor for .note, Document viewer for .pdf/.epub/…
  *  `page` is 1-based (0 = keep last-viewed page). */
 export async function openFile(path: string, page = 0): Promise<void> {
+  // A typed document (.docx) opens in the document editor, as the Files app opens
+  // it: the SDK's opener and the viewer intents only know notes, PDFs and books.
+  if (/\.docx$/i.test(path)) {
+    await go(() => DashboardNative.typedDocument(path, false), 'open the document');
+    return;
+  }
   if (await openViaSdk(path, toZeroBasedPage(page))) {
     leavePlugin();
     return;

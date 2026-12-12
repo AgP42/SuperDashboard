@@ -399,7 +399,9 @@ block keeps the same height every month.
   **orientation**. The note is found again by its name, so the name is built from the day only:
   `{date}` (the default), `{day}`, `{week}`, `{yyyy}`, `{mm}`, `{dd}`, `{folder}`, not `{stamp}` or
   `{time}`. Changing the name, or renaming a note, doesn't rename anything, so those notes aren't
-  found any more. Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
+  found any more. The same goes for the place: a day's note is only looked for where a new one would
+  go, so after changing the folder or **a folder per month**, the notes made before lose their dot
+  (move them to the new place to see them again). Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
   14-12-2026 is `{dd}-{mm}-{yyyy}`.
 
 | The Calendar block | Its configuration |

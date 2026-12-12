@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.5 — 2026-12-12
+## v2.5.6 — 2026-12-12
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -24,14 +24,15 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 - **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
   per month (`Note/Daily/2026_12`), name built from the day's tags ({date}, {day}, {week}, {yyyy},
   {mm}, {dd}, {folder}), template, handwriting recognition and orientation. Your 2.5.1 name choice
-  carries over, so your daily notes are still found.
+  carries over, so your daily notes are still found. A day's note is only looked for where a new
+  one would go: after switching to a folder per month, move the older notes there to see their dot.
 - **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
   were, with the same block still open (it used to jump back to the top of the page).
 - **Choosing one folder** (daily notes, Quick create) opens on the current folder, with a
   **Use this folder** button, instead of the multi-select list.
 - "Page style" is now called **template**, as on the Supernote.
-- **Recent "Documents"** also lists .docx, .txt and the other files that aren't notes (it showed
-  only PDFs and EPUBs).
+- **Typed documents (.docx)** show in Recent (All and Documents) and can be added as shortcuts; a
+  tap opens them in the document editor.
 
 ### Fixed
 - **↻ Check ticked to-dos** no longer erases a hand-drawn check on a note that isn't open (the ✓ that
