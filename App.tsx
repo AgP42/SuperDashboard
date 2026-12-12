@@ -7,10 +7,10 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, SPACING_DEFAULTS} from './src/config';
+import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, LINE_FACTOR, ROW_FACTOR, SPACING_DEFAULTS} from './src/config';
 import {leavePlugin} from './src/bubble';
 import {tscale, ZoneView} from './src/zones';
-import {setBlockGap, setCornerRadius, ThemedButton, ui} from './src/ui';
+import {setBlockGap, setCornerRadius, setLook, ThemedButton, ui} from './src/ui';
 import {SettingsScreen} from './src/settings';
 import {autoRefreshTitles} from './src/notetoc';
 import {forgetListings, invalidateHotDirs} from './src/scanner';
@@ -124,9 +124,10 @@ function DashboardScreen(): React.JSX.Element {
   const textScale = cfg?.textScale;
   const headingScale = cfg?.headingScale;
   const fontFamily = cfg?.font ? fontFamilyFor(cfg.font) : undefined;
+  const rowK = ROW_FACTOR[cfg?.rows ?? 'normal'];
   const ts = useMemo(
-    () => tscale(textScale ? SCALE[textScale] ?? 1.4 : 1.4, headingScale ? SCALE[headingScale] ?? 1 : 1, fontFamily),
-    [textScale, headingScale, fontFamily],
+    () => tscale(textScale ? SCALE[textScale] ?? 1.4 : 1.4, headingScale ? SCALE[headingScale] ?? 1 : 1, fontFamily, rowK),
+    [textScale, headingScale, fontFamily, rowK],
   );
   // If the page has both Stars and Keywords, the first scan warms both in one
   // pass (per-file cache) so the second zone's scan is instant.
@@ -144,6 +145,7 @@ function DashboardScreen(): React.JSX.Element {
   // The user's corner radius (Look → Corners) for every block frame / button below.
   setCornerRadius(cfg?.corners);
   setBlockGap(cfg?.spacing?.blocks);
+  setLook(LINE_FACTOR[cfg?.lines ?? 'normal'], cfg?.spacing?.inner, rowK);
   // Look → Spacing: half the column gap on each side of a column (and of the
   // full-width bands, so they line up), and the page's own margin.
   const half = (cfg?.spacing?.columns ?? SPACING_DEFAULTS.columns) / 2;

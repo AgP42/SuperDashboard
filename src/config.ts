@@ -308,7 +308,16 @@ export interface Spacing {
   blocks?: number;
   columns?: number;
   page?: number;
+  /** Space inside a block, around its content (undefined = the design's own). */
+  inner?: number;
 }
+
+/** Look → Lines: weight of frames, rules and button borders. */
+export type LineWeight = 'thin' | 'normal' | 'bold';
+export const LINE_FACTOR: Record<LineWeight, number> = {thin: 0.5, normal: 1, bold: 2};
+/** Look → List rows: space between the rows of a list. */
+export type RowSpacing = 'tight' | 'normal' | 'airy';
+export const ROW_FACTOR: Record<RowSpacing, number> = {tight: 0.4, normal: 1, airy: 1.8};
 export const SPACING_DEFAULTS = {columns: 8, page: 14};
 export const MAX_SPACING = 80;
 
@@ -340,6 +349,9 @@ export interface DashboardConfig {
   corners?: number;
   /** Air in the layout (px); a field left out keeps the default. */
   spacing?: Spacing;
+  /** Undefined = normal. */
+  lines?: LineWeight;
+  rows?: RowSpacing;
   /** Rectangle drawn on the note around a lassoed clip (off by default). */
   clipFrame?: ClipFrame;
   /** Capture clips as handwriting (image, default) or OCR them to text. */
@@ -507,11 +519,13 @@ export function normalize(raw: any): DashboardConfig {
     typeof raw?.corners === 'number' && isFinite(raw.corners) ? Math.max(0, Math.min(MAX_CORNER, Math.round(raw.corners))) : undefined;
 
   const spacing: Spacing = {};
-  for (const k of ['blocks', 'columns', 'page'] as const) {
+  for (const k of ['blocks', 'columns', 'page', 'inner'] as const) {
     const v = raw?.spacing?.[k];
     if (typeof v === 'number' && isFinite(v)) spacing[k] = Math.max(0, Math.min(MAX_SPACING, Math.round(v)));
   }
-  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
+  const lines: LineWeight | undefined = raw?.lines === 'thin' || raw?.lines === 'bold' ? raw.lines : undefined;
+  const rows: RowSpacing | undefined = raw?.rows === 'tight' || raw?.rows === 'airy' ? raw.rows : undefined;
+  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
 }
 
 function isZone(z: any): z is Zone {

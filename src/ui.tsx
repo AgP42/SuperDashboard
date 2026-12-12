@@ -33,13 +33,41 @@ export function blockGap(): number | undefined {
   return blockGapOverride;
 }
 
+// Look → Lines (a factor on every border width), Look → Spacing → inside blocks
+// (px), Look → List rows (a factor on row padding); set like the corner radius.
+let lineK = 1;
+let innerOverride: number | undefined;
+let rowK = 1;
+export function setLook(lines: number, inner: number | undefined, rows: number): void {
+  lineK = lines;
+  innerOverride = inner;
+  rowK = rows;
+}
+export const lineFactor = () => lineK;
+export const innerPad = () => innerOverride;
+export const rowFactor = () => rowK;
+
+/** `style` with every border width times the Lines factor (never under a hairline). */
+export function weighLines(style: any): any {
+  if (lineK === 1 || !style) return style;
+  const flat: any = StyleSheet.flatten(style);
+  const out: any = {...flat};
+  for (const k of Object.keys(flat)) {
+    if (/^border(Top|Bottom|Left|Right)?Width$/.test(k) && typeof flat[k] === 'number' && flat[k] > 0) {
+      out[k] = Math.max(StyleSheet.hairlineWidth, flat[k] * lineK);
+    }
+  }
+  return out;
+}
+
 export function themedBtnStyle(theme: Theme, s: number, font?: string) {
   const line = theme === 'gridgray' ? '#888888' : '#000000';
   const border =
     theme === 'minimal' || theme === 'airy' ? 0 : theme === 'grid' || theme === 'gridgray' ? StyleSheet.hairlineWidth : 1.5;
   const radius = cornerOverride ?? (theme === 'card' ? 12 : theme === 'ledger' || theme === 'underline' ? 0 : 8);
+  const weighed = border > 0 ? Math.max(StyleSheet.hairlineWidth, border * lineK) : 0;
   const hs = Math.min(s, 1.35); // stay compact even at XL text size
-  return {line, radius, border, fontSize: 14 * hs, ff: font ? {fontFamily: font} : null};
+  return {line, radius, border: weighed, fontSize: 14 * hs, ff: font ? {fontFamily: font} : null};
 }
 
 export function ThemedButton({

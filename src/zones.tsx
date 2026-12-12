@@ -33,7 +33,7 @@ const {DashboardNative} = NativeModules;
 // open/leave chains.
 let clipOpening = false;
 import {getStars, setStars, getKeywords, setKeywords, formatScanTime, shouldAutoScan} from './scancache';
-import {blockGap, cornerRadius, fileGlyph, ThemedButton, ui} from './ui';
+import {blockGap, cornerRadius, fileGlyph, innerPad, rowFactor, ThemedButton, ui, weighLines} from './ui';
 import {NoteFold, useNoteFold} from './notefold';
 
 /** Scaled style overrides for tappable text (bigger targets = fewer mis-taps). */
@@ -49,17 +49,18 @@ export interface TScale {
   head: object;
   app: object;
 }
-export function tscale(s: number, hs = 1, font?: string): TScale {
+/** `r`: Look → List rows, a factor on the space between list rows. */
+export function tscale(s: number, hs = 1, font?: string, r = 1): TScale {
   const ff = font ? {fontFamily: font} : {};
   return {
     s,
     hs,
     font,
-    item: {fontSize: 14 * s, paddingVertical: 6 * s, ...ff},
-    page: {fontSize: 13 * s, paddingVertical: 4 * s, ...ff},
+    item: {fontSize: 14 * s, paddingVertical: 6 * s * r, ...ff},
+    page: {fontSize: 13 * s, paddingVertical: 4 * s * r, ...ff},
     chip: {fontSize: 13 * s, paddingVertical: 4 * s, paddingHorizontal: 11 * s, ...ff},
-    head: {fontSize: 14 * s, marginTop: 6 * s, ...ff},
-    app: {fontSize: 14 * s, paddingVertical: 6 * s, paddingHorizontal: 12 * s, ...ff},
+    head: {fontSize: 14 * s, marginTop: 6 * s * r, ...ff},
+    app: {fontSize: 14 * s, paddingVertical: 6 * s * r, paddingHorizontal: 12 * s, ...ff},
   };
 }
 
@@ -308,7 +309,7 @@ function SearchZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'searc
 function SearchRow({icon, label, sub, onPress, s, font}: {icon: string; label: string; sub?: string; onPress: () => void; s: number; font?: string}) {
   const ff = font ? {fontFamily: font} : null;
   return (
-    <TouchableOpacity style={ui.searchRow} onPress={onPress}>
+    <TouchableOpacity style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={onPress}>
       <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{icon}</Text>
       <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
         {label}
@@ -330,7 +331,7 @@ function FileGroup({label, items, s, font}: {label: string; items: IndexEntry[];
     <View style={ui.searchGroup}>
       <Text style={[ui.searchGroupLabel, {fontSize: 11 * s}]}>{label}</Text>
       {items.map((f, i) => (
-        <TouchableOpacity key={label + i} style={ui.searchRow} onPress={() => openFile(f.path, 0)}>
+        <TouchableOpacity key={label + i} style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={() => openFile(f.path, 0)}>
           <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{fileGlyph(f.path)}</Text>
           <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
             {f.name}
@@ -484,7 +485,7 @@ function NavZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'nav'}>; 
   const rel = dir === root ? '/' : dir.slice(root.length) || '/';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Files')}>
-      <View style={ui.searchRow}>
+      <View style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]}>
         <TouchableOpacity onPress={goUp} style={[ui.miniBtn, {marginLeft: 0, opacity: atRoot ? 0.4 : 1}]}>
           <Text style={ui.miniBtnText}>⬆</Text>
         </TouchableOpacity>
@@ -494,7 +495,7 @@ function NavZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'nav'}>; 
       </View>
       {sorted.length === 0 && <Text style={ui.empty}>empty folder</Text>}
       {sorted.map((e, i) => (
-        <TouchableOpacity key={i} style={ui.searchRow} onPress={() => (e.isDir ? setDir(e.path) : openFile(e.path, 0))}>
+        <TouchableOpacity key={i} style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={() => (e.isDir ? setDir(e.path) : openFile(e.path, 0))}>
           <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{e.isDir ? '📁' : fileGlyph(e.path)}</Text>
           <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
             {e.name}
@@ -641,7 +642,7 @@ function ClipsZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type
           <View key={file}>
             <Text style={[ui.noteHead, ts.head]}>📄 {noteTitle(file)}</Text>
             {cs.map(c => (
-              <View key={c.id} style={{paddingVertical: 3}}>
+              <View key={c.id} style={{paddingVertical: 3 * rowFactor()}}>
                 <ClipCard c={c} ff={ff} textMode={textMode} repaint={repaint} collapsed={collapsedIds.has(c.id)} onToggleCollapse={() => toggleCollapse(c.id)} onEdit={setEditing} onDelete={del} onBridge={toTodo} />
               </View>
             ))}
@@ -926,7 +927,7 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
           <View key={file}>
             <Text style={[ui.noteHead, ts.head]}>📄 {noteTitle(file)}</Text>
             {cs.map(c => (
-              <View key={c.id} style={{paddingVertical: 3}}>
+              <View key={c.id} style={{paddingVertical: 3 * rowFactor()}}>
                 {card(c)}
               </View>
             ))}
@@ -1340,7 +1341,7 @@ function RelayZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'relay'
     if (showList && t.list) bits.push(t.list);
     if (t.note) bits.push(`📝 ${t.note.name} p.${t.note.page}`);
     return (
-      <TouchableOpacity key={t.id} onPress={() => openNote(t)} disabled={!t.note} activeOpacity={0.6} style={{flexDirection: 'row', paddingVertical: 5}}>
+      <TouchableOpacity key={t.id} onPress={() => openNote(t)} disabled={!t.note} activeOpacity={0.6} style={{flexDirection: 'row', paddingVertical: 5 * rowFactor()}}>
         <Text style={{width: 22, fontSize: 15 * s, color: '#000000'}}>{t.done ? '☑' : '☐'}</Text>
         <View style={{flex: 1}}>
           <Text
@@ -1512,10 +1513,22 @@ function ZoneFrame({
   const HeaderTag: any = collapsible ? TouchableOpacity : View;
   const r = cornerRadius(); // the user's corner radius, if set (Look → Corners)
   const gap = blockGap(); // the user's space between blocks, if set (Look → Spacing)
+  // Look → Spacing → inside blocks: around the content of a framed design (on the
+  // card, whose frame pads its title too, the frame's own padding); above and
+  // below it on the frameless ones, so it doesn't step in from the title.
+  const inner = innerPad();
+  const framed = theme === 'boxed' || theme === 'grid' || theme === 'gridgray' || theme === 'card';
+  const body = inner === undefined ? sp.body : theme === 'card' ? null : framed ? {padding: inner} : {paddingVertical: inner};
   return (
-    <View style={[sp.frame, r === undefined ? null : {borderRadius: r}, gap === undefined ? null : {marginTop: 0, marginBottom: gap}]}>
+    <View
+      style={[
+        weighLines(sp.frame),
+        r === undefined ? null : {borderRadius: r},
+        gap === undefined ? null : {marginTop: 0, marginBottom: gap},
+        inner !== undefined && theme === 'card' ? {padding: inner} : null,
+      ]}>
       {hasHead && (
-        <HeaderTag style={sp.header} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
+        <HeaderTag style={weighLines(sp.header)} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
           <Text style={sp.label} numberOfLines={1}>
             {shownTitle}
           </Text>
@@ -1531,7 +1544,7 @@ function ZoneFrame({
           </View>
         </HeaderTag>
       )}
-      {!collapsed && <View style={sp.body ?? undefined}>{children}</View>}
+      {!collapsed && <View style={body ?? undefined}>{children}</View>}
     </View>
   );
 }

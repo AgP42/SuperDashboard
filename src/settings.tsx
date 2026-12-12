@@ -45,6 +45,8 @@ import {
   MAX_BLOCK_PX,
   MAX_CORNER,
   MAX_SPACING,
+  LineWeight,
+  RowSpacing,
   Spacing,
   SPACING_DEFAULTS,
   MIN_BLOCK_PX,
@@ -316,8 +318,25 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
         </View>
       )}
 
+      <Text style={ui.wizStepTag}>Lines</Text>
+      <Text style={ui.subLabel}>Weight of the block frames, title rules and button borders. Bolder lines read better on e-ink.</Text>
+      <Seg
+        options={[
+          {v: 'thin', label: 'Thin'},
+          {v: 'normal', label: 'Normal'},
+          {v: 'bold', label: 'Bold'},
+        ]}
+        value={cfg.lines ?? 'normal'}
+        onChange={v =>
+          update(c => {
+            if (v === 'normal') delete c.lines;
+            else c.lines = v as LineWeight;
+          })
+        }
+      />
+
       <Text style={ui.wizStepTag}>Spacing</Text>
-      <Text style={ui.subLabel}>Give the dashboard more air, or pack more in: the space between blocks, between columns and around the page.</Text>
+      <Text style={ui.subLabel}>Give the dashboard more air, or pack more in: the space between blocks, between columns, inside the blocks and around the page.</Text>
       <SpacingRow
         label="Between blocks"
         value={cfg.spacing?.blocks}
@@ -335,11 +354,34 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
         />
       )}
       <SpacingRow
+        label="Inside blocks"
+        value={cfg.spacing?.inner}
+        fallback="the design's own"
+        start={8}
+        onChange={v => setSpacing('inner', v)}
+      />
+      <SpacingRow
         label="Page margin"
         value={cfg.spacing?.page}
         fallback={`${SPACING_DEFAULTS.page} px`}
         start={SPACING_DEFAULTS.page}
         onChange={v => setSpacing('page', v)}
+      />
+
+      <Text style={ui.subLabel}>List rows: the space between the lines of a list (shortcuts, recent files, stars, to-dos…).</Text>
+      <Seg
+        options={[
+          {v: 'tight', label: 'Tight'},
+          {v: 'normal', label: 'Normal'},
+          {v: 'airy', label: 'Airy'},
+        ]}
+        value={cfg.rows ?? 'normal'}
+        onChange={v =>
+          update(c => {
+            if (v === 'normal') delete c.rows;
+            else c.rows = v as RowSpacing;
+          })
+        }
       />
 
       <Text style={ui.wizStepTag}>Design: on your {cols}-column layout</Text>
