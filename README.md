@@ -13,6 +13,7 @@ two of its fixes). Go check it out!
 
 ![The dashboard](docs/img/dashboard-hero3.png)
 
+📄 **[Quick start guide](docs/SuperDashboard-quick-start.pdf)** (5 pages, PDF) ·
 📖 **[User Guide](USER_GUIDE.md)** (full walkthrough: install, configuration, every module, tips) ·
 ⬇ **[Latest release](../../releases/latest)**
 
