@@ -83,6 +83,12 @@ export interface NoteOptions {
 export type DailyNotes = NoteOptions;
 export const DAILY_DEFAULT_FOLDER = '/storage/emulated/0/Note/Daily';
 export const DAILY_DEFAULT: DailyNotes = {folder: DAILY_DEFAULT_FOLDER, name: '{date}'};
+/** Weekly notes (tap a week number) and monthly notes (tap the month name):
+ *  the same options, found again by name the same way. */
+export const WEEKLY_DEFAULT: NoteOptions = {folder: '/storage/emulated/0/Note/Weekly', name: '{yyyy}-{week}'};
+export const MONTHLY_DEFAULT: NoteOptions = {folder: '/storage/emulated/0/Note/Monthly', name: '{yyyy}-{mm}'};
+/** The calendar's note kinds: one per day, per week, per month. */
+export type NotePeriod = 'day' | 'week' | 'month';
 
 /** What a Quick create button makes: a notebook, an Atelier drawing, a typed document. */
 export type CreateKind = 'note' | 'drawing' | 'doc';
@@ -257,6 +263,10 @@ export type Zone = ZoneCommon &
         tap?: CalendarTap;
         /** Settings of the 'daily' tap mode. */
         daily?: DailyNotes;
+        /** Weekly notes: a tap on a week number opens / creates its note. Absent = off. */
+        weekly?: NoteOptions;
+        /** Monthly notes: a tap on the month name opens / creates its note. Absent = off. */
+        monthly?: NoteOptions;
       }
     | {
         type: 'calc';
@@ -618,6 +628,10 @@ function normalizeZone(z: any): Zone {
       if (!['none', 'link', 'daily'].includes(z.tap)) delete out.tap;
       if (z.daily && typeof z.daily === 'object') out.daily = normalizeDaily(z.daily);
       else delete out.daily;
+      if (z.weekly && typeof z.weekly === 'object') out.weekly = normalizeDaily(z.weekly, WEEKLY_DEFAULT);
+      else delete out.weekly;
+      if (z.monthly && typeof z.monthly === 'object') out.monthly = normalizeDaily(z.monthly, MONTHLY_DEFAULT);
+      else delete out.monthly;
       return out;
     }
     case 'quick':
@@ -651,17 +665,16 @@ function normalizeNoteOptions(p: any, folder: string, name: string): NoteOptions
 
 /** Daily notes: the 2.5.1-2.5.3 name choices (iso / iso-day / dmy) become their
  *  name formats, so existing notes are still found; time tags are dropped. */
-function normalizeDaily(d: any): DailyNotes {
+function normalizeDaily(d: any, def: NoteOptions = DAILY_DEFAULT): DailyNotes {
   const name = typeof d.name === 'string' ? LEGACY_DAILY_NAMES[d.name] ?? d.name : '';
-  const o = normalizeNoteOptions({...d, name: dayOnlyName(name)}, DAILY_DEFAULT_FOLDER, '{date}');
-  return o;
+  return normalizeNoteOptions({...d, name: dayOnlyName(name, def.name)}, def.folder, def.name);
 }
 
 /** A daily-note name without the tags that change during the day. */
-export function dayOnlyName(name: string): string {
+export function dayOnlyName(name: string, fallback = '{date}'): string {
   let n = name;
   for (const t of TIME_TAGS) n = n.split(t).join('');
-  return n.replace(/\s+/g, ' ').trim() || '{date}';
+  return n.replace(/\s+/g, ' ').trim() || fallback;
 }
 
 /** A Quick create button read from disk: every field checked, defaults filled in. */

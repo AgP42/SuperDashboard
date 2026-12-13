@@ -407,6 +407,15 @@ block keeps the same height every month.
   go, so after changing the folder or **a folder per month**, the notes made before lose their dot
   (move them to the new place to see them again). Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
   14-12-2026 is `{dd}-{mm}-{yyyy}`.
+- **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): **Off** or **On**,
+  whatever "When you tap the calendar" is set to. They work like daily notes, each with its own
+  settings: a week or month without a note gets one (other than the current one, you're asked
+  first), and a dot shows the ones that have a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}`
+  (2026-W50), and `Note/Monthly`, named `{yyyy}-{mm}` (2026-12). A week counts as its Thursday, so
+  `{week}` is its ISO number and `{yyyy}` its ISO year (30 Dec 2024 is in 2025-W01); `{date}` is
+  that Thursday. A month counts as its 1st. With weekly notes on, the week numbers show even when
+  **Week numbers** is Off (ISO numbers then). With monthly notes on, the month name no longer jumps
+  back to this month: tap the **↺** next to it.
 
 | The Calendar block | Its configuration |
 |---|---|

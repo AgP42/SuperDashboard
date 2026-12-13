@@ -28,6 +28,9 @@ import {
   CreatePreset,
   DAILY_DEFAULT,
   DailyNotes,
+  MONTHLY_DEFAULT,
+  NotePeriod,
+  WEEKLY_DEFAULT,
   dayOnlyName,
   NoteOptions,
   DashboardConfig,
@@ -1867,24 +1870,40 @@ const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
 
 /** Calendar "Daily notes": the same note options as a Quick create note (one
  *  editor for both), with a name built only from the day's tags. */
-function DailyNotesEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
-  const d = zone.daily ?? DAILY_DEFAULT;
+function DailyNotesEditor({i, zone, update, openModal, period = 'day'}: EditorProps<'calendar'> & {period?: NotePeriod}) {
+  const key = PERIOD_KEY[period];
+  const d = zone[key] ?? PERIOD_DEFAULT[period];
   const setD = (patch: Partial<DailyNotes>) =>
     update(c => {
       const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
-      const next: any = {...(z.daily ?? d), ...patch};
+      const next: any = {...(z[key] ?? d), ...patch};
       for (const k of Object.keys(patch)) if ((patch as any)[k] === undefined) delete next[k];
-      z.daily = next;
+      z[key] = next;
     });
   return (
     <View style={{marginTop: 4}}>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>
-        Tap a day to open its note. A day without a note gets one, made with the settings below (days other than today ask
-        first). Days that have a note show a dot.
-      </Text>
-      <NoteOptionsEditor o={d} set={setD} openModal={openModal} locale={zone.locale} daily />
+      <Text style={[ui.itemText, {marginBottom: 6}]}>{PERIOD_HELP[period]}</Text>
+      <NoteOptionsEditor o={d} set={setD} openModal={openModal} locale={zone.locale} period={period} />
     </View>
   );
+}
+
+const PERIOD_KEY = {day: 'daily', week: 'weekly', month: 'monthly'} as const;
+const PERIOD_DEFAULT: Record<NotePeriod, NoteOptions> = {day: DAILY_DEFAULT, week: WEEKLY_DEFAULT, month: MONTHLY_DEFAULT};
+const PERIOD_HELP: Record<NotePeriod, string> = {
+  day:
+    'Tap a day to open its note. A day without a note gets one, made with the settings below (days other than today ask first). Days that have a note show a dot.',
+  week:
+    'Tap a week number to open that week\'s note. A week without a note gets one, made with the settings below (weeks other than this one ask first). Weeks that have a note show a dot. The week numbers show even when "Week numbers" is Off ({week} is always the ISO number).',
+  month:
+    'Tap the month name to open that month\'s note. A month without a note gets one, made with the settings below (months other than this one ask first). A dot under the name: the month has a note. ↺ goes back to this month.',
+};
+/** The date that stands for the current day / week / month in a name preview
+ *  (a week by its Thursday, a month by its 1st, as the calendar passes them). */
+function periodDate(period: NotePeriod, now: Date): Date {
+  if (period === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
+  if (period === 'week') return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + 3);
+  return now;
 }
 
 /**
@@ -1899,17 +1918,20 @@ function NoteOptionsEditor({
   set,
   openModal,
   locale,
-  daily,
+  period,
   kind = 'note',
 }: {
   o: NoteOptions;
   set: (patch: Partial<NoteOptions>) => void;
   openModal: (m: Modal) => void;
   locale?: string;
-  daily?: boolean;
+  /** The calendar's day / week / month notes (found again by name). */
+  period?: NotePeriod;
   kind?: CreateKind;
 }) {
-  const now = new Date();
+  const daily = !!period;
+  const now = period ? periodDate(period, new Date()) : new Date();
+  const fallback = PERIOD_DEFAULT[period ?? 'day'].name;
   const where = (o.byMonth ? monthFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
   return (
     <View>
@@ -1928,7 +1950,7 @@ function NoteOptionsEditor({
       />
       {daily && (
         <Text style={[ui.itemText, {marginTop: 4}]}>
-          A day's note is only looked for where a new one would go: after changing the folder or this option, the notes
+          A {period}'s note is only looked for where a new one would go: after changing the folder or this option, the notes
           already made elsewhere lose their dot (move them to see them again).
         </Text>
       )}
@@ -1941,11 +1963,11 @@ function NoteOptionsEditor({
           <Text style={ui.subLabel}>{daily ? "Name (changing it doesn't rename the notes already made)" : 'Name'}</Text>
           <TextField
             value={o.name}
-            onSave={t => set({name: daily ? dayOnlyName(t) : t.trim() || '{stamp}'})}
+            onSave={t => set({name: daily ? dayOnlyName(t, fallback) : t.trim() || '{stamp}'})}
             tags={daily ? DAY_TAGS : [...TIME_TAGS, ...DAY_TAGS]}
           />
           <Text style={[ui.itemText, {marginBottom: 6}]}>
-            {daily ? 'Today: ' : 'Now: '}
+            {period === 'week' ? 'This week: ' : period === 'month' ? 'This month: ' : daily ? 'Today: ' : 'Now: '}
             {fillName(o.name, now, locale, o.folder)}
             {kind === 'doc' ? '.docx' : '.note'}
           </Text>
@@ -2327,6 +2349,26 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
           }
         />
         {tap === 'daily' && <DailyNotesEditor i={i} zone={zone} update={update} openModal={openModal} />}
+        {(['week', 'month'] as const).map(period => {
+          const key = PERIOD_KEY[period];
+          return (
+            <View key={period}>
+              <Text style={ui.subLabel}>{period === 'week' ? 'Weekly notes (tap a week number)' : 'Monthly notes (tap the month name)'}</Text>
+              <Seg
+                options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'On'}]}
+                value={zone[key] ? 'on' : 'off'}
+                onChange={v =>
+                  update(c => {
+                    const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
+                    if (v === 'on') z[key] = {...PERIOD_DEFAULT[period]};
+                    else delete z[key];
+                  })
+                }
+              />
+              {zone[key] && <DailyNotesEditor i={i} zone={zone} update={update} openModal={openModal} period={period} />}
+            </View>
+          );
+        })}
         {tap === 'link' && <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>}
         {tap === 'link' && (
         <View style={ui.row}>
@@ -2358,7 +2400,9 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
         <View style={{width: 250}}>
           <MonthView
             weekStart={zone.weekStart ?? 'auto'}
-            weekNum={zone.weekNum ?? 'off'}
+            weekNum={zone.weekly && (zone.weekNum ?? 'off') === 'off' ? 'iso' : zone.weekNum ?? 'off'}
+            onWeek={zone.weekly ? () => {} : undefined}
+            onMonthName={zone.monthly ? () => {} : undefined}
             locale={zone.locale}
             dayNames={zone.dayNames ?? 'letter'}
             today={zone.today ?? 'fill'}

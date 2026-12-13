@@ -6,7 +6,7 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
-import {blockHeightPx, calendarTap, DAILY_DEFAULT, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
+import {blockHeightPx, calendarTap, DAILY_DEFAULT, KeywordDisplay, NoteOptions, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
 import {openFile, openFileAtPage, openFolder, launchApp} from './open';
 import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
@@ -369,33 +369,49 @@ function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link
   else if (l.kind === 'folder') openFolder(l.path);
   else openFile(l.path, l.kind === 'note-page' ? l.page : 0);
 }
+/** The calendar's day / week / month notes that exist (see dailyNoteNames):
+ *  one listing of the folder (shared cache), or by month the shown month's
+ *  folder and its neighbours'; nothing when that kind of note is off. */
+function useNoteNames(cfg: NoteOptions | null, shown: number, nonce?: number): Set<string> {
+  const [names, setNames] = useState<Set<string>>(() => new Set());
+  const byMonth = !!cfg?.byMonth;
+  useEffect(() => {
+    if (!cfg) return;
+    const f = new Date(shown);
+    const months = byMonth ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
+    dailyNoteNames(cfg, months).then(setNames).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, cfg?.folder, cfg?.name, byMonth, byMonth ? shown : 0]);
+  return names;
+}
+
 function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'calendar'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const link = zone.link;
   const tap = calendarTap(zone);
   const daily = tap === 'daily' ? zone.daily ?? DAILY_DEFAULT : null;
-  // Daily notes: which days already have a note. One listing of the folder
-  // (shared cache), or by month the shown month's folder and its neighbours';
-  // nothing at all in the other tap modes.
-  const [names, setNames] = useState<Set<string>>(() => new Set());
+  const weekly = zone.weekly ?? null;
+  const monthly = zone.monthly ?? null;
   const [shown, setShown] = useState<number>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime());
   const onMonth = useCallback((first: Date) => setShown(first.getTime()), []);
-  const byMonth = !!daily?.byMonth;
-  useEffect(() => {
-    if (!daily) return;
-    const f = new Date(shown);
-    const months = byMonth ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
-    dailyNoteNames(daily, months).then(setNames).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, daily?.folder, byMonth, byMonth ? shown : 0]);
-  const hasNote = daily ? (d: Date) => names.has(dailyKey(d, daily, zone.locale)) : undefined;
+  const days = useNoteNames(daily, shown, nonce);
+  const weeks = useNoteNames(weekly, shown, nonce);
+  const months = useNoteNames(monthly, shown, nonce);
+  const has = (cfg: NoteOptions | null, names: Set<string>) =>
+    cfg ? (d: Date) => names.has(dailyKey(d, cfg, zone.locale)) : undefined;
+  // Weekly notes need the week numbers: ISO ones when the block hides them.
+  const weekNum = weekly && (zone.weekNum ?? 'off') === 'off' ? 'iso' : zone.weekNum ?? 'off';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calendar')}>
       <MonthView
-        onDay={daily ? d => void openDailyNote(d, daily, zone.locale, names) : undefined}
-        hasNote={hasNote}
-        onMonth={daily ? onMonth : undefined}
+        onDay={daily ? d => void openDailyNote(d, daily, zone.locale, days) : undefined}
+        hasNote={has(daily, days)}
+        onWeek={weekly ? d => void openDailyNote(d, weekly, zone.locale, weeks, 'week') : undefined}
+        hasWeekNote={has(weekly, weeks)}
+        onMonthName={monthly ? d => void openDailyNote(d, monthly, zone.locale, months, 'month') : undefined}
+        hasMonthNote={has(monthly, months)}
+        onMonth={daily || weekly || monthly ? onMonth : undefined}
         weekStart={zone.weekStart ?? 'auto'}
-        weekNum={zone.weekNum ?? 'off'}
+        weekNum={weekNum}
         locale={zone.locale}
         dayNames={zone.dayNames ?? 'letter'}
         today={zone.today ?? 'fill'}

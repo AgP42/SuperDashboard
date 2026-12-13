@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.10 — 2026-12-12
+## v2.5.11 — 2026-12-13
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -19,6 +19,11 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   {time}, {day}, {week} and {folder}. A note also has its template, handwriting recognition and
   orientation. A tap shows the name and folder, both changeable, before Create. A drawing opens
   Atelier's own "new drawing" screen in the folder.
+
+- **Calendar: weekly and monthly notes.** Tap a week number to open that week's note, or the month
+  name for that month's note; one is made when there's none yet (`Note/Weekly/2026-W50`,
+  `Note/Monthly/2026-12` by default), with the same settings as daily notes: folder, a folder per
+  month, name, template, recognition, orientation. A dot shows the weeks and months that have a note.
 
 ### Improved
 - **Look → Spacing.** Set the space between blocks, between columns, inside blocks and around the

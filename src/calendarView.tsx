@@ -4,7 +4,9 @@
  * height from month to month. ◀ ▶ browse months; the title jumps back to today.
  * When `onOpen` is set (the block has a link), tapping the grid calls it. With
  * `onDay` (Daily notes), each day is its own tap target, and `hasNote` puts a
- * dot under the days that already have a note.
+ * dot under the days that already have a note. `onWeek` / `onMonthName` do the
+ * same for the week numbers and the month name (weekly / monthly notes); the
+ * month name then no longer jumps back to today: a separate ↺ does.
  *
  * e-ink: no per-minute tick; it only re-renders when the day changes (checked on
  * each dashboard open via `nonce`) or when the user browses.
@@ -36,6 +38,13 @@ export interface MonthViewProps {
   onDay?: (d: Date) => void;
   /** Daily notes: days that already have a note get a dot under the number. */
   hasNote?: (d: Date) => boolean;
+  /** Weekly notes: a tap on a week number, with that row's Thursday (the day
+   *  that decides its ISO week and year). */
+  onWeek?: (thursday: Date) => void;
+  hasWeekNote?: (thursday: Date) => boolean;
+  /** Monthly notes: a tap on the month name, with the month's 1st. */
+  onMonthName?: (first: Date) => void;
+  hasMonthNote?: (first: Date) => boolean;
   /** Called with the first day of the month shown, on mount and on ◀ ▶ (Daily
    *  notes by month read that month's folder). */
   onMonth?: (first: Date) => void;
@@ -78,6 +87,18 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
   const dayFs = 15 * s;
   const wkW = p.weekNum !== 'off' ? Math.round(26 * s) : 0;
   const mark = Math.round(26 * s); // today's circle diameter
+  const noteDot = (on: boolean, color = INK) => (
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        width: Math.round(4 * s),
+        height: Math.round(4 * s),
+        borderRadius: 3 * s,
+        backgroundColor: on ? color : 'transparent',
+      }}
+    />
+  );
 
   const grid = (
     <View>
@@ -98,9 +119,25 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
       </View>
       {rows.map((r, ri) => (
         <View key={ri} style={{flexDirection: 'row', alignItems: 'center', height: cellH}}>
-          {wkW > 0 && (
-            <Text style={[{width: wkW, textAlign: 'left', fontSize: 10 * s, color: GREY, fontVariant: ['tabular-nums']}, ff]}>{r.week}</Text>
-          )}
+          {wkW > 0 &&
+            (p.onWeek ? (
+              (() => {
+                const thu = r.days.find(d => d.date.getDay() === 4)!.date;
+                return (
+                  <TouchableOpacity
+                    style={{width: wkW, height: cellH, justifyContent: 'center'}}
+                    activeOpacity={0.5}
+                    onPress={() => p.onWeek!(thu)}>
+                    <Text style={[{textAlign: 'left', fontSize: 10 * s, color: INK, textDecorationLine: 'underline', fontVariant: ['tabular-nums']}, ff]}>
+                      {r.week}
+                    </Text>
+                    {p.hasWeekNote?.(thu) ? noteDot(true) : null}
+                  </TouchableOpacity>
+                );
+              })()
+            ) : (
+              <Text style={[{width: wkW, textAlign: 'left', fontSize: 10 * s, color: GREY, fontVariant: ['tabular-nums']}, ff]}>{r.week}</Text>
+            ))}
           {r.days.map((d, ci) => {
             const dow = d.date.getDay();
             const isToday = d.inMonth && sameDay(d.date, now);
@@ -117,18 +154,7 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
                 {d.date.getDate()}
               </Text>
             );
-            const dot = p.hasNote?.(d.date) ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  width: Math.round(4 * s),
-                  height: Math.round(4 * s),
-                  borderRadius: 3 * s,
-                  backgroundColor: d.inMonth ? INK : FAINT,
-                }}
-              />
-            ) : null;
+            const dot = p.hasNote?.(d.date) ? noteDot(true, d.inMonth ? INK : FAINT) : null;
             const cell = (
               <>
                 {isToday && p.today !== 'underline' ? (
@@ -177,12 +203,31 @@ export function MonthView(p: MonthViewProps): React.JSX.Element {
     <View>
       <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4}}>
         {arrow('◀', -1)}
-        <TouchableOpacity onPress={() => setOffset(0)} disabled={offset === 0} style={{flexShrink: 1}}>
-          <Text numberOfLines={1} style={[{fontSize: 15 * s, fontWeight: '700', color: INK, textAlign: 'center'}, ff]}>
-            {title}
-            {offset !== 0 ? '  ↺' : ''}
-          </Text>
-        </TouchableOpacity>
+        {p.onMonthName ? (
+          <View style={{flexDirection: 'row', alignItems: 'center', flexShrink: 1}}>
+            <TouchableOpacity
+              onPress={() => p.onMonthName!(new Date(y, m, 1))}
+              activeOpacity={0.5}
+              style={{flexShrink: 1, alignItems: 'center', paddingBottom: Math.round(6 * s)}}>
+              <Text numberOfLines={1} style={[{fontSize: 15 * s, fontWeight: '700', color: INK, textAlign: 'center', textDecorationLine: 'underline'}, ff]}>
+                {title}
+              </Text>
+              {noteDot(!!p.hasMonthNote?.(new Date(y, m, 1)))}
+            </TouchableOpacity>
+            {offset !== 0 && (
+              <TouchableOpacity onPress={() => setOffset(0)} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}} style={{paddingHorizontal: 8}}>
+                <Text style={{fontSize: 15 * s, color: INK}}>↺</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
+          <TouchableOpacity onPress={() => setOffset(0)} disabled={offset === 0} style={{flexShrink: 1}}>
+            <Text numberOfLines={1} style={[{fontSize: 15 * s, fontWeight: '700', color: INK, textAlign: 'center'}, ff]}>
+              {title}
+              {offset !== 0 ? '  ↺' : ''}
+            </Text>
+          </TouchableOpacity>
+        )}
         {arrow('▶', 1)}
       </View>
       {p.onOpen && !p.onDay ? (
