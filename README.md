@@ -48,7 +48,7 @@ two of its fixes). Go check it out!
 - **Calculator**: a keypad with √ and powers; paste the result (or the whole calculation) onto your note.
 - **Empty**: a spacer to line columns up (preset or exact px height).
 
-| New in 2.5: Quick create | New in 2.5: daily, weekly and monthly notes |
+| New in 2.6: Quick create | New in 2.6: daily, weekly and monthly notes |
 |---|---|
 | ![Quick create block](docs/img/mod-quick.png) | ![Calendar block](docs/img/mod-calendar.png) |
 

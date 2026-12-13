@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.17 — 2026-12-13
+## v2.6.0 — 2026-12-13
 
 ![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
@@ -29,10 +29,11 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   (`Note/Weekly/2026-W50`, `Note/Monthly/2026-12` by default, optionally in a folder per year). A dot shows the weeks and months that have a note. In the
   block's settings, **Notes from the calendar** has one Off / On switch each for daily, weekly and
   monthly notes.
-- **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
-  per month (`Note/Daily/2026_12`), a name built from the day's tags, template, handwriting
-  recognition and orientation. Your 2.5.1 name choice carries over, so your daily notes are still
-  found. A tap on a day without a note now makes it right away, without asking first.
+- **Calendar: daily notes.** Tap a day to open its note; when there's none yet, it's made right
+  away. A dot shows the days that have a note. Each note gets the same settings as a Quick create
+  note: folder, optionally one folder per month (`Note/Daily/2026_12`), a name built from the day's
+  tags (`2026-12-13 Sun` by default), template, handwriting recognition and orientation. Note
+  creation comes from [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
 - **Look: make the dashboard yours.**
   - **Lines**: Thin, Normal or Bold frames, title rules and button borders.
   - **Spacing**: the space between blocks, between columns, inside blocks and around the page
@@ -44,6 +45,13 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   time is.
 
 ### Improved
+- **A 5-page [quick start guide](docs/SuperDashboard-quick-start.pdf)** (PDF): the modules, how to
+  install and how to set up your dashboard.
+- **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
+  Documents. Add one Recent block for your notes and another for your documents, wherever you like.
+- **To-do: "↻ Check ticked to-dos" checks every note.** A to-do you tick by hand on any note shows as
+  done in the dashboard after you tap this button (it was "↻ Check notes", and only looked at the
+  note open behind the dashboard).
 - **Typed documents (.docx)** show in Recent (All and Documents) and can be added as shortcuts; a
   tap opens them in the document editor.
 - **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
@@ -67,33 +75,8 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 - In the settings, deleting or moving a Quick create button right after typing its label could come
   back undone.
 - Quick create's **Change folder**: ⬆ in a folder of the SD card now stops at the card's root.
-
----
-
-## v2.5.1 — 2026-12-11
-
-### New
-- **Calendar: daily notes.** A new choice for **When you tap the calendar**: **Daily notes**. Tap a day
-  to open its note; a day without one gets a new note, in the folder and page style you choose (past
-  and future days ask first). Days that have a note show a dot. Note names: 2026-12-14,
-  2026-12-14 Mon or 14-12-2026. Note creation comes from
-  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
-
----
-
-## v2.5.0 — 2026-12-11
-
-### Improved
-- **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
-  Documents. Add one Recent block for your notes and another for your documents, wherever you like. A
-  block showing only documents still fills up when your newest files are all notes.
-- **To-do: "↻ Check ticked to-dos" checks every note.** A to-do you tick by hand on a note shows as
-  done in the dashboard after you tap this button (it was "↻ Check notes", and only looked at the note
-  open behind the dashboard).
-
-### Fixed
-- To-do: a box ticked by hand on another page of the open note could get its replacement ✓ drawn on the
-  page on screen instead.
+- To-do: a box ticked by hand on another page of the open note could get its replacement ✓ drawn on
+  the page on screen instead.
 
 ---
 
