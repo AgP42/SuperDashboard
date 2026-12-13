@@ -43,6 +43,8 @@ import {
   RECENT_MAX,
   saveConfig,
   TextScale,
+  FONT_WEIGHT,
+  FontWeight,
   TEXT_BASE_PX,
   TEXT_PX_RANGE,
   TEXT_SCALE,
@@ -76,7 +78,7 @@ import {indexTitles, IndexProgress, titleIndexStats} from './notetoc';
 import {formatScanTime} from './scancache';
 import {isSdPath, SD_SYSTEM_DIR, sdRoots, StorageRoot, storageRoots} from './storage';
 import {APP_BLOCK, CURATED_APPS} from './apps';
-import {Btn, fileGlyph as fileKindGlyph, ui} from './ui';
+import {Btn, fileGlyph as fileKindGlyph, fontFamilyFor, ui} from './ui';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
 import {allClipLabels} from './clips';
@@ -248,11 +250,23 @@ function GoDashboardBtn({primary}: {primary?: boolean}) {
 
 // ===== Step 1: Look (Layout + Design + Bubble) ============================
 /** Stable RN fontFamily name for a MyStyle font path (must match App.tsx's). */
-function fontFam(path: string): string {
-  let h = 0;
-  for (let i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) | 0;
-  return 'udf' + (h >>> 0).toString(36);
+const fontFam = fontFamilyFor;
+
+/** The fonts in MyStyle/fonts, each registered so a choice previews in its own typeface. */
+function useMyFonts(): {name: string; path: string}[] {
+  const [fonts, setFonts] = useState<{name: string; path: string}[]>([]);
+  useEffect(() => {
+    DashboardNative.listFonts?.()
+      .then((fs: {name: string; path: string}[]) => {
+        setFonts(fs ?? []);
+        for (const f of fs ?? []) DashboardNative.registerFont?.(f.path, fontFam(f.path)).catch(() => {});
+      })
+      .catch(() => {});
+  }, []);
+  return fonts;
 }
+
+const WEIGHT_OPTIONS: {v: FontWeight; label: string}[] = [{v: 'light', label: 'Light'}, {v: 'normal', label: 'Normal'}, {v: 'medium', label: 'Medium'}, {v: 'bold', label: 'Bold'}];
 
 /** A titled, collapsible card that groups related settings so the Look step reads
  *  as a few sections instead of one long wall. Open state is per-session. */
@@ -277,16 +291,7 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
       // A block that lived in a now-removed column falls back into the last one.
       for (const z of c.zones) if ((z.col ?? 0) > n - 1) z.col = n - 1;
     });
-  const [fonts, setFonts] = useState<{name: string; path: string}[]>([]);
-  useEffect(() => {
-    DashboardNative.listFonts?.()
-      .then((fs: {name: string; path: string}[]) => {
-        setFonts(fs ?? []);
-        // Register each so its choice below can preview in its own typeface.
-        for (const f of fs ?? []) DashboardNative.registerFont?.(f.path, fontFam(f.path)).catch(() => {});
-      })
-      .catch(() => {});
-  }, []);
+  const fonts = useMyFonts();
   const setSpacing = (k: keyof Spacing, v: number | undefined) =>
     update(c => {
       const sp: Spacing = {...(c.spacing ?? {})};
@@ -487,6 +492,25 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
         ))}
       </View>
       {fonts.length === 0 && <Text style={ui.subLabel}>No fonts found in MyStyle/fonts.</Text>}
+
+      <Text style={ui.wizStepTag}>Text weight</Text>
+      <Text style={ui.subLabel}>
+        The list text. The Supernote's own font has all four; a MyStyle font has one weight: Medium and Bold draw it
+        thicker, Light has no effect (drop its Light file into MyStyle/fonts and choose it instead).
+      </Text>
+      <Seg options={WEIGHT_OPTIONS} value={cfg.textWeight ?? 'normal'} onChange={v => update(c => void (v === 'normal' ? delete c.textWeight : (c.textWeight = v as FontWeight)))} />
+      <Text style={ui.wizStepTag}>Title weight</Text>
+      <Seg
+        options={[{v: '', label: "Design's own"}, ...WEIGHT_OPTIONS]}
+        value={cfg.titleWeight ?? ''}
+        onChange={v => update(c => void (v ? (c.titleWeight = v as FontWeight) : delete c.titleWeight))}
+      />
+      <Text style={ui.wizStepTag}>Title alignment</Text>
+      <Seg
+        options={[{v: 'left', label: 'Left'}, {v: 'center', label: 'Centred'}]}
+        value={cfg.titleAlign ?? 'left'}
+        onChange={v => update(c => void (v === 'center' ? (c.titleAlign = 'center') : delete c.titleAlign))}
+      />
 
       <Text style={ui.wizStepTag}>Block icons</Text>
       <Text style={ui.subLabel}>Show each block's type icon (★ # 🕑 …) on its dashboard title.</Text>
@@ -1828,6 +1852,8 @@ function offsetLabel(offset: number): string {
 
 function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'clock'}>; update: UP}) {
   const extras = zone.extras ?? [];
+  const fonts = useMyFonts();
+  const setZ = (k: 'font' | 'weight', v: any) => update(c => void (v === undefined ? delete (c.zones[i] as any)[k] : ((c.zones[i] as any)[k] = v)));
   const patchExtras = (fn: (arr: {label: string; offset: number}[]) => void) =>
     update(c => {
       const z = c.zones[i] as any;
@@ -1853,6 +1879,23 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
             );
           })}
         </View>
+        <Text style={ui.subLabel}>Font</Text>
+        <View style={ui.row}>
+          <TouchableOpacity style={[ui.choice, !zone.font && ui.choiceOn]} onPress={() => setZ('font', undefined)}>
+            <Text style={[ui.choiceText, !zone.font && ui.choiceTextOn]}>Dashboard font</Text>
+          </TouchableOpacity>
+          {fonts.map(f => (
+            <TouchableOpacity key={f.path} style={[ui.choice, zone.font === f.path && ui.choiceOn]} onPress={() => setZ('font', f.path)}>
+              <Text style={[ui.choiceText, {fontFamily: fontFam(f.path)}, zone.font === f.path && ui.choiceTextOn]}>{f.name.replace(/\.(ttf|otf)$/i, '')}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {fonts.length === 0 && <Text style={ui.itemText}>Drop .ttf / .otf files into MyStyle/fonts to choose one here.</Text>}
+        <Text style={ui.subLabel}>Time weight</Text>
+        <Seg options={WEIGHT_OPTIONS} value={zone.weight ?? 'bold'} onChange={v => setZ('weight', v === 'bold' ? undefined : v)} />
+        {(zone.style ?? 'large') === 'mono' && (
+          <Text style={ui.itemText}>The Digital style draws the time in its own 7-segment face: the font and weight apply to the date.</Text>
+        )}
         <Text style={ui.subLabel}>Time format</Text>
         <Seg
           options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]}
@@ -1914,6 +1957,8 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
           style={zone.style ?? 'large'}
           hour24={zone.hour24 !== false}
           s={0.85}
+          font={zone.font ? fontFam(zone.font) : undefined}
+          weight={FONT_WEIGHT[zone.weight ?? 'bold']}
           locale={zone.locale}
           showDate={zone.showDate !== false}
           weekNum={zone.weekNum ?? 'off'}

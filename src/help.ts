@@ -62,7 +62,7 @@ export const HELP: Record<string, HelpEntry> = {
   clock: {
     title: 'Clock',
     what: 'Time, date, week number and extra time zones, in a choice of faces.',
-    how: 'Style: Large, Compact, Weekday, Jumbo, Digital (7-segment) or Stamp. Time format: 24- or 12-hour. Date: Show/Hide. Week number: Off, ISO (Mon) or US (Sun). Region format sets date order and names. "+ add time zone": label + offset with - / + (½ adds 30 min), up to 6.',
+    how: 'Style: Large, Compact, Weekday, Jumbo, Digital (7-segment) or Stamp. Time format: 24- or 12-hour. Date: Show/Hide. Week number: Off, ISO (Mon) or US (Sun). Region format sets date order and names. "+ add time zone": label + offset with - / + (½ adds 30 min), up to 6. Font: the dashboard\'s or a MyStyle font, for this clock only. Time weight: Light, Normal, Medium or Bold (the Digital style keeps its 7-segment time).',
     good: 'A live preview updates as you change the options.',
   },
   status: {

@@ -108,7 +108,11 @@ The Look step is grouped into **collapsible cards** (tap a card's header to fold
   size in px (type it, or − / ＋ by 1 px; text 8-48 px, titles 8-40 px; a letter goes back to the
   presets). The text size is the size of list rows; the title size is that of most designs (Boxed and
   Card titles are 1 px bigger, Ledger ones 1 px smaller). The **font**
-  (System default, or any `.ttf` / `.otf` you drop into `MyStyle/fonts`); **block icons** show/hide.
+  (System default, or any `.ttf` / `.otf` you drop into `MyStyle/fonts`); **text weight** (Light /
+  Normal / Medium / Bold, for the list text); **title weight** (the design's own, or one of the four);
+  **title alignment** (Left / Centred); **block icons** show/hide. The Supernote's own font has the
+  four weights. A MyStyle font has one: Medium and Bold draw it thicker, Light changes nothing (drop
+  the font's Light file into `MyStyle/fonts` and choose it instead).
 - **Note capture**: defaults for Clips & To-dos (the on-note **frame**, the **↩ source** link, and
   **Handwriting / OCR text** with its pasted-text size & font). See the Note Clips and To-do modules.
 - **Scanning**: how often Stars/Keywords rescan (On open / Stale > 6h / Stale > 24h / Manual).
@@ -257,7 +261,10 @@ all" clears the filter. When grouped by note, **Notebooks** can start expanded o
 **What it does:** time, date, week number and extra time zones, in a choice of faces.
 **How to configure:** Style (Large / Compact / Weekday / Jumbo / Digital 7-segment / Stamp); 24- or
 12-hour; Date Show/Hide; Week number Off / ISO (Mon) / US (Sun); Region format (date order & names);
-**＋ add time zone** (label + offset with - / +, ½ adds 30 min; up to 6). A live preview is shown.
+**＋ add time zone** (label + offset with - / +, ½ adds 30 min; up to 6). **Font**: the dashboard's,
+or any MyStyle font, for this clock only; **Time weight**: Light / Normal / Medium / Bold (Bold by
+default). The Digital style keeps its 7-segment time; font and weight then apply to the date. A live
+preview is shown.
 
 | The Clock block | Its configuration |
 |---|---|

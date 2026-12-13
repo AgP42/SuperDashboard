@@ -234,7 +234,20 @@ export type Zone = ZoneCommon &
       }
     | {type: 'apps'; title?: string; apps: AppItem[]; display?: ItemDisplay}
     | {type: 'recent'; title?: string; count?: number; display?: ItemDisplay; show?: RecentShow}
-    | {type: 'clock'; title?: string; style?: ClockStyle; hour24?: boolean; locale?: string; showDate?: boolean; weekNum?: WeekNum; extras?: ClockExtra[]}
+    | {
+        type: 'clock';
+        title?: string;
+        style?: ClockStyle;
+        hour24?: boolean;
+        locale?: string;
+        showDate?: boolean;
+        weekNum?: WeekNum;
+        extras?: ClockExtra[];
+        /** A MyStyle font for the clock; undefined = the dashboard's font. */
+        font?: string;
+        /** Weight of the time; undefined = bold. */
+        weight?: FontWeight;
+      }
     | {type: 'search'; title?: string; folders?: string[]; searchTitles?: boolean; searchSd?: boolean}
     | {type: 'status'; title?: string; battery?: boolean; storage?: boolean; stats?: boolean}
     | {type: 'nav'; title?: string; root?: string}
@@ -339,6 +352,13 @@ export function blockHeightPx(z: ZoneCommon): number {
   return BLOCK_HEIGHTS[z.h ?? 'M'];
 }
 
+/** Font weights offered (the Supernote's Roboto has Light, Regular, Medium and
+ *  Bold; a MyStyle font has one weight: bold is drawn thicker, light can't be). */
+export type FontWeight = 'light' | 'normal' | 'medium' | 'bold';
+export const FONT_WEIGHTS: FontWeight[] = ['light', 'normal', 'medium', 'bold'];
+export const FONT_WEIGHT: Record<FontWeight, '300' | '400' | '500' | '700'> = {light: '300', normal: '400', medium: '500', bold: '700'};
+const isWeight = (v: any): v is FontWeight => FONT_WEIGHTS.includes(v);
+
 /** Dashboard text size (also enlarges tap targets). */
 export type TextScale = 'S' | 'M' | 'L' | 'XL';
 /** What S / M / L / XL multiply the base sizes by. */
@@ -372,6 +392,12 @@ export interface DashboardConfig {
   headingPx?: number;
   /** A MyStyle/fonts .ttf/.otf path to use for dashboard text; '' / undefined = system default. */
   font?: string;
+  /** Weight of the list text; undefined = normal. */
+  textWeight?: FontWeight;
+  /** Weight of block titles; undefined = the design's own. */
+  titleWeight?: FontWeight;
+  /** Block titles centred; undefined = left (the design's own). */
+  titleAlign?: 'center';
   /** Show each block's type icon on its dashboard title. */
   showIcons?: boolean;
   /** Corner radius (px) of block frames and dashboard buttons, 0 = square.
@@ -557,9 +583,12 @@ export function normalize(raw: any): DashboardConfig {
     typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : undefined;
   const textPx = px(raw?.textPx, TEXT_PX_RANGE);
   const headingPx = px(raw?.headingPx, HEADING_PX_RANGE);
+  const textWeight = isWeight(raw?.textWeight) && raw.textWeight !== 'normal' ? raw.textWeight : undefined;
+  const titleWeight = isWeight(raw?.titleWeight) ? raw.titleWeight : undefined;
+  const titleAlign = raw?.titleAlign === 'center' ? 'center' : undefined;
   const lines: LineWeight | undefined = raw?.lines === 'thin' || raw?.lines === 'bold' ? raw.lines : undefined;
   const rows: RowSpacing | undefined = raw?.rows === 'tight' || raw?.rows === 'airy' ? raw.rows : undefined;
-  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, ...(textPx ? {textPx} : {}), ...(headingPx ? {headingPx} : {}), font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
+  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, ...(textPx ? {textPx} : {}), ...(headingPx ? {headingPx} : {}), font, ...(textWeight ? {textWeight} : {}), ...(titleWeight ? {titleWeight} : {}), ...(titleAlign ? {titleAlign} : {}), showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
 }
 
 function isZone(z: any): z is Zone {
@@ -600,6 +629,8 @@ function normalizeZone(z: any): Zone {
         showDate: z.showDate !== false, // default: show the date
         weekNum: ['iso', 'us'].includes(z.weekNum) ? z.weekNum : 'off',
         extras,
+        ...(typeof z.font === 'string' && z.font ? {font: z.font} : {font: undefined}),
+        ...(isWeight(z.weight) && z.weight !== 'bold' ? {weight: z.weight} : {weight: undefined}),
       };
     }
     case 'search':

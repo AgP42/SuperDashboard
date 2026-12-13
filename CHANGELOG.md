@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.13 — 2026-12-13
+## v2.5.14 — 2026-12-13
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -28,6 +28,10 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   weekly, monthly.
 
 ### Improved
+- **Text & font: weights and title alignment.** Light, Normal, Medium or Bold for the list text and,
+  separately, for block titles (or the design's own); titles left or centred.
+- **Clock: its own font and weight.** Choose a MyStyle font for the clock alone, and how bold the
+  time is.
 - **Text and heading size in px.** Next to S / M / L / XL, type the exact size you want (or − / ＋
   by 1 px).
 - **Look → Spacing.** Set the space between blocks, between columns, inside blocks and around the

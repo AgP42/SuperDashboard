@@ -6,7 +6,7 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
-import {blockHeightPx, calendarTap, DAILY_DEFAULT, KeywordDisplay, NoteOptions, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
+import {blockHeightPx, calendarTap, DAILY_DEFAULT, FONT_WEIGHT, KeywordDisplay, NoteOptions, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
 import {openFile, openFileAtPage, openFolder, launchApp} from './open';
 import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
@@ -33,7 +33,7 @@ const {DashboardNative} = NativeModules;
 // open/leave chains.
 let clipOpening = false;
 import {getStars, setStars, getKeywords, setKeywords, formatScanTime, shouldAutoScan} from './scancache';
-import {blockGap, cornerRadius, fileGlyph, innerPad, rowFactor, ThemedButton, ui, weighLines} from './ui';
+import {blockGap, cornerRadius, fileGlyph, fontFamilyFor, innerPad, rowFactor, ThemedButton, titleLook, ui, weighLines} from './ui';
 import {NoteFold, useNoteFold} from './notefold';
 
 /** Scaled style overrides for tappable text (bigger targets = fewer mis-taps). */
@@ -50,8 +50,8 @@ export interface TScale {
   app: object;
 }
 /** `r`: Look → List rows, a factor on the space between list rows. */
-export function tscale(s: number, hs = 1, font?: string, r = 1): TScale {
-  const ff = font ? {fontFamily: font} : {};
+export function tscale(s: number, hs = 1, font?: string, r = 1, weight?: string): TScale {
+  const ff = {...(font ? {fontFamily: font} : {}), ...(weight ? {fontWeight: weight as any} : {})};
   return {
     s,
     hs,
@@ -350,10 +350,11 @@ function ClockZone({zone, theme, ts}: {zone: Extract<Zone, {type: 'clock'}>; the
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Clock')}>
       <ClockFace
+        weight={FONT_WEIGHT[zone.weight ?? 'bold']}
         style={zone.style ?? 'large'}
         hour24={zone.hour24 !== false}
         s={ts.s}
-        font={ts.font}
+        font={zone.font ? fontFamilyFor(zone.font) : ts.font}
         locale={zone.locale}
         showDate={zone.showDate !== false}
         weekNum={zone.weekNum ?? 'off'}
@@ -1545,7 +1546,7 @@ function ZoneFrame({
       ]}>
       {hasHead && (
         <HeaderTag style={weighLines(sp.header)} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
-          <Text style={sp.label} numberOfLines={1}>
+          <Text style={[sp.label, titleLook()]} numberOfLines={1}>
             {shownTitle}
           </Text>
           <View style={{flexDirection: 'row', alignItems: 'center'}}>

@@ -13,6 +13,9 @@ test('a config with every recent setting survives save and load', () => {
     lines: 'bold',
     rows: 'airy',
     textPx: 21,
+    textWeight: 'bold',
+    titleWeight: 'light',
+    titleAlign: 'center',
     headingPx: 16,
     zones: [
       {

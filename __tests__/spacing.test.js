@@ -27,3 +27,22 @@ test('typed text sizes: clamped, rounded, and they win over S/M/L/XL', () => {
   expect(headingScaleOf({headingScale: 'L'})).toBeCloseTo(1.4);
   expect(normalize({textPx: 'big'}).textPx).toBeUndefined();
 });
+
+test('font weights and title alignment: kept when valid, dropped at their default', () => {
+  const {normalize} = require('../src/config');
+  const c = normalize({
+    textWeight: 'medium',
+    titleWeight: 'normal',
+    titleAlign: 'center',
+    zones: [{type: 'clock', font: '/storage/emulated/0/MyStyle/fonts/a.ttf', weight: 'light'}, {type: 'clock', weight: 'bold'}],
+  });
+  expect(c.textWeight).toBe('medium');
+  expect(c.titleWeight).toBe('normal');
+  expect(c.titleAlign).toBe('center');
+  expect(c.zones[0]).toMatchObject({font: '/storage/emulated/0/MyStyle/fonts/a.ttf', weight: 'light'});
+  expect(c.zones[1].weight).toBeUndefined();
+  const d = normalize({textWeight: 'normal', titleWeight: 'heavy', titleAlign: 'right'});
+  expect(d.textWeight).toBeUndefined();
+  expect(d.titleWeight).toBeUndefined();
+  expect(d.titleAlign).toBeUndefined();
+});

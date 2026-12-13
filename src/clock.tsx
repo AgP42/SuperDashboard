@@ -67,7 +67,10 @@ export function ClockFace({
   showDate = true,
   weekNum = 'off',
   extras,
+  weight = '700',
 }: {
+  /** Weight of the time (the 7-segment Digital face has one). */
+  weight?: '300' | '400' | '500' | '700';
   style: ClockStyle;
   hour24: boolean;
   s?: number;
@@ -96,7 +99,7 @@ export function ClockFace({
   const bigPx = style === 'compact' ? 30 : style === 'jumbo' ? 60 : 44;
   const timeStyle = {
     fontSize: bigPx * s,
-    fontWeight: '700' as const,
+    fontWeight: weight,
     color: '#000000',
     fontVariant: ['tabular-nums' as const],
     ...ff,
