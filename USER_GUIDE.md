@@ -15,8 +15,8 @@ offline**: no account, no network.
 |---|---|
 | ![A source note page](docs/img/note-source.png) | ![The dashboard](docs/img/dashboard-hero2.png) |
 
-Another layout: Clock (in a MyStyle font), Calendar, Recent, Calculator, Search, Quick create and
-more, in two columns with the Compact design and a pixel font.
+Another layout: Clock (in a MyStyle font), Calendar with daily, weekly and monthly notes, Recent,
+Calculator, Search, Quick create and more, in two columns with the Compact design and a pixel font.
 
 ![A two-column dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
@@ -430,8 +430,9 @@ also open, or make, a note for each day, week or month.
 - **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): they work like daily notes, each with its own
   settings: a week or month without a note gets one right away, and a dot shows the ones that have
   a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}` (2026-W50), and `Note/Monthly`, named
-  `{yyyy}-{mm}` (2026-12). Weekly notes can go in **a folder per month** like daily notes; monthly
-  notes in **a folder per year** instead (`Note/Monthly/2026`). A week counts as its Thursday, so
+  `{yyyy}-{mm}` (2026-12). Weekly notes can go in **a folder per month** or **a folder per year**
+  (`Note/Weekly/2026`, the year of the week's Thursday, like `{yyyy}`); monthly notes in **a folder
+  per year** (`Note/Monthly/2026`). A week counts as its Thursday, so
   `{week}` is its ISO number and `{yyyy}` its ISO year (30 Dec 2024 is in 2025-W01); `{date}` is
   that Thursday. A month counts as its 1st. With weekly notes on, the week numbers show even when
   **Week numbers** is Off (ISO numbers then). With monthly notes on, the month name no longer jumps
@@ -503,6 +504,14 @@ A button's settings (🔧): label, icon (**Change…** opens 71 icons by theme),
 name, template, recognition, orientation, on tap, if the name is taken:
 
 ![A Quick create button's settings](docs/img/quick-button.png)
+
+A tap shows the name and the folder before creating (unless the button is set to create right away):
+
+![Quick create: the name and folder before Create](docs/img/quick-confirm.png)
+
+**Change…** next to the icon opens 71 icons, by theme:
+
+![Quick create: choosing an icon](docs/img/quick-icons.png)
 
 **Good to know:** the block reads nothing until you tap it. Characters a file name can't hold
 (`/ \ : * ? " < > |`) become `_`. Note and document creation come from

@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.16 — 2026-12-13
+## v2.5.17 — 2026-12-13
 
 ![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
@@ -26,8 +26,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
 - **Calendar: weekly and monthly notes.** Tap a week number to open that week's note, or the month
   name for that month's note; one is made when there's none yet, right away
-  (`Note/Weekly/2026-W50`, `Note/Monthly/2026-12` by default; monthly notes can go in a folder per
-  year). A dot shows the weeks and months that have a note. In the
+  (`Note/Weekly/2026-W50`, `Note/Monthly/2026-12` by default, optionally in a folder per year). A dot shows the weeks and months that have a note. In the
   block's settings, **Notes from the calendar** has one Off / On switch each for daily, weekly and
   monthly notes.
 - **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder

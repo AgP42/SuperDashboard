@@ -35,3 +35,7 @@ test('weekly / monthly settings are checked; time tags dropped, empty names get 
   expect(cfg.zones[0].monthly).toEqual({folder: '/x', name: 'M {mm}'});
   expect(normalize({zones: [{type: 'calendar', weekly: 'yes'}]}).zones[0].weekly).toBeUndefined();
 });
+
+test('weekly notes by year: the folder is the ISO year (its Thursday)', () => {
+  expect(dailyKey(new Date(2025, 0, 2), {folder: '/n/Weekly', name: '{yyyy}-{week}', byYear: true})).toBe('2025/2025-W01.note');
+});

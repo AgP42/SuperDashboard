@@ -2038,7 +2038,9 @@ function NoteOptionsEditor({
   const daily = !!period;
   const now = period ? periodDate(period, new Date()) : new Date();
   const fallback = PERIOD_DEFAULT[period ?? 'day'].name;
-  const byYear = period === 'month'; // monthly notes: a folder per year, not per month
+  // Sub-folders offered: per month (daily notes, Quick create), per month or per
+  // year (weekly notes), per year (monthly notes).
+  const subs: ('month' | 'year')[] = period === 'month' ? ['year'] : period === 'week' ? ['month', 'year'] : ['month'];
   const where = (o.byMonth ? monthFolder(o.folder, now) : o.byYear ? yearFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
   return (
     <View>
@@ -2050,12 +2052,14 @@ function NoteOptionsEditor({
       <Seg
         options={[
           {v: 'off', label: 'In this folder'},
-          byYear
-            ? {v: 'on', label: `In a folder per year (${now.getFullYear()})`}
-            : {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
+          ...subs.map(k =>
+            k === 'year'
+              ? {v: 'year', label: `In a folder per year (${now.getFullYear()})`}
+              : {v: 'month', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
+          ),
         ]}
-        value={(byYear ? o.byYear : o.byMonth) ? 'on' : 'off'}
-        onChange={v => set(byYear ? {byYear: v === 'on' ? true : undefined, byMonth: undefined} : {byMonth: v === 'on' ? true : undefined})}
+        value={o.byMonth ? 'month' : o.byYear ? 'year' : 'off'}
+        onChange={v => set({byMonth: v === 'month' ? true : undefined, byYear: v === 'year' ? true : undefined})}
       />
       {daily && (
         <Text style={[ui.itemText, {marginTop: 4}]}>
