@@ -10,6 +10,76 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.6.0 — 2026-12-13
+
+![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
+
+### New
+- **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
+  (.docx) in its own folder: a "Daily", a "Meeting", a "Sketch"… Each button has its label, an icon
+  (71 to choose from, by theme), its folder (optionally one sub-folder per month, such as 2026_12) and
+  its name, built from tags: {stamp}, {date}, {time}, {day}, {week}, {yyyy}, {mm}, {dd}, {folder}. A
+  note also has its template, handwriting recognition and orientation. A tap shows the name and
+  folder, both changeable, before Create (or creates right away, your choice); when the name is
+  taken, it opens that file or makes "name (2)". A drawing opens Atelier's own "new drawing" screen
+  in the folder. Note and document creation come from
+  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
+- **Calendar: weekly and monthly notes.** Tap a week number to open that week's note, or the month
+  name for that month's note; one is made when there's none yet, right away
+  (`Note/Weekly/2026-W50`, `Note/Monthly/2026-12` by default, optionally in a folder per year). A dot shows the weeks and months that have a note. In the
+  block's settings, **Notes from the calendar** has one Off / On switch each for daily, weekly and
+  monthly notes.
+- **Calendar: daily notes.** Tap a day to open its note; when there's none yet, it's made right
+  away. A dot shows the days that have a note. Each note gets the same settings as a Quick create
+  note: folder, optionally one folder per month (`Note/Daily/2026_12`), a name built from the day's
+  tags (`2026-12-13 Sun` by default), template, handwriting recognition and orientation. Note
+  creation comes from [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
+- **Look: make the dashboard yours.**
+  - **Lines**: Thin, Normal or Bold frames, title rules and button borders.
+  - **Spacing**: the space between blocks, between columns, inside blocks and around the page
+    (− / ＋, 4 px steps), and the space between list rows (Tight, Normal, Airy).
+  - **Text and heading size in px**: next to S / M / L / XL, type the exact size you want.
+  - **Weights**: Light, Normal, Medium or Bold for the list text and, separately, for block titles.
+  - **Title alignment**: left or centred.
+- **Clock: its own font and weight.** Choose a MyStyle font for the clock alone, and how bold the
+  time is.
+
+### Improved
+- **A 5-page [quick start guide](docs/SuperDashboard-quick-start.pdf)** (PDF): the modules, how to
+  install and how to set up your dashboard.
+- **Recent: notes or documents only.** A new **Show** setting on the Recent block: All, Notes or
+  Documents. Add one Recent block for your notes and another for your documents, wherever you like.
+- **To-do: "↻ Check ticked to-dos" checks every note.** A to-do you tick by hand on any note shows as
+  done in the dashboard after you tap this button (it was "↻ Check notes", and only looked at the
+  note open behind the dashboard).
+- **Typed documents (.docx)** show in Recent (All and Documents) and can be added as shortcuts; a
+  tap opens them in the document editor.
+- **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
+  were, with the same block still open (it used to jump back to the top of the page).
+- **Choosing one folder** (calendar notes, Quick create) opens on the current folder, with a
+  **Use this folder** button, instead of the multi-select list.
+- "Page style" is now called **template**, as on the Supernote.
+
+### Good to know
+- Calendar notes are found by their name, and only where a new one would go: after changing the
+  folder, the name or "a folder per month / year", the notes made before lose their dot until you move or
+  rename them to match.
+
+### Fixed
+- **Reset** and **Save/load config → Load** now give exactly that config: a setting changed since
+  (corners, font, spacing, lines…) no longer stays when the loaded config has it at its default.
+- **↻ Check ticked to-dos** no longer erases a hand-drawn check on a note that isn't open (the ✓ that
+  replaced it could miss the box on some page sizes, leaving it empty). It no longer risks taking
+  nearby handwriting for a check when the note's page size can't be read.
+- A tap repeated on a calendar day or a Quick create button no longer makes the note twice.
+- In the settings, deleting or moving a Quick create button right after typing its label could come
+  back undone.
+- Quick create's **Change folder**: ⬆ in a folder of the SD card now stops at the card's root.
+- To-do: a box ticked by hand on another page of the open note could get its replacement ✓ drawn on
+  the page on screen instead.
+
+---
+
 ## v2.4.8 — 2026-12-07
 
 ### Fixed

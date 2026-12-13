@@ -7,25 +7,18 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx} from './src/config';
+import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, LINE_FACTOR, ROW_FACTOR, SPACING_DEFAULTS, textScaleOf, headingScaleOf, FONT_WEIGHT} from './src/config';
 import {leavePlugin} from './src/bubble';
 import {tscale, ZoneView} from './src/zones';
-import {setCornerRadius, ThemedButton, ui} from './src/ui';
+import {fontFamilyFor, setBlockGap, setCornerRadius, setLook, setTitleLook, ThemedButton, ui} from './src/ui';
 import {SettingsScreen} from './src/settings';
 import {autoRefreshTitles} from './src/notetoc';
 import {forgetListings, invalidateHotDirs} from './src/scanner';
 import {markOpen, ready, timed} from './src/perf';
 
-const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
 
 const {DashboardNative} = NativeModules;
 
-/** Stable RN fontFamily name for a MyStyle font path (registered natively at boot). */
-function fontFamilyFor(path: string): string {
-  let h = 0;
-  for (let i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) | 0;
-  return 'udf' + (h >>> 0).toString(36);
-}
 
 /** An EXPANDED block that reads the shared title database (Contents, or Search
  *  with headings): only these make the open refresh it. A collapsed block isn't
@@ -93,9 +86,11 @@ function DashboardScreen(): React.JSX.Element {
         if (!alive) return;
         // Register the user's MyStyle font (if any) BEFORE showing the config, so the
         // fontFamily resolves on the first render (RN won't re-resolve a font added later).
-        if (c.font) {
+        // The clocks' own fonts too.
+        const used = new Set([c.font, ...c.zones.map(z => (z.type === 'clock' ? z.font : undefined))].filter((f): f is string => !!f));
+        for (const f of used) {
           try {
-            await DashboardNative?.registerFont?.(c.font, fontFamilyFor(c.font));
+            await DashboardNative?.registerFont?.(f, fontFamilyFor(f));
           } catch (e) {}
         }
         if (!alive) return;
@@ -121,12 +116,13 @@ function DashboardScreen(): React.JSX.Element {
     };
   }, []);
 
-  const textScale = cfg?.textScale;
-  const headingScale = cfg?.headingScale;
+  const textScale = textScaleOf(cfg);
+  const headingScale = headingScaleOf(cfg);
   const fontFamily = cfg?.font ? fontFamilyFor(cfg.font) : undefined;
+  const rowK = ROW_FACTOR[cfg?.rows ?? 'normal'];
   const ts = useMemo(
-    () => tscale(textScale ? SCALE[textScale] ?? 1.4 : 1.4, headingScale ? SCALE[headingScale] ?? 1 : 1, fontFamily),
-    [textScale, headingScale, fontFamily],
+    () => tscale(textScale, headingScale, fontFamily, rowK, cfg?.textWeight ? FONT_WEIGHT[cfg.textWeight] : undefined),
+    [textScale, headingScale, fontFamily, rowK, cfg?.textWeight],
   );
   // If the page has both Stars and Keywords, the first scan warms both in one
   // pass (per-file cache) so the second zone's scan is instant.
@@ -143,6 +139,13 @@ function DashboardScreen(): React.JSX.Element {
   );
   // The user's corner radius (Look → Corners) for every block frame / button below.
   setCornerRadius(cfg?.corners);
+  setBlockGap(cfg?.spacing?.blocks);
+  setTitleLook(cfg?.titleWeight ? FONT_WEIGHT[cfg.titleWeight] : undefined, cfg?.titleAlign === 'center');
+  setLook(LINE_FACTOR[cfg?.lines ?? 'normal'], cfg?.spacing?.inner, rowK);
+  // Look → Spacing: half the column gap on each side of a column (and of the
+  // full-width bands, so they line up), and the page's own margin.
+  const half = (cfg?.spacing?.columns ?? SPACING_DEFAULTS.columns) / 2;
+  const pagePad = cfg?.spacing?.page ?? SPACING_DEFAULTS.page;
   const columns = cfg?.layout.columns ?? 1;
   const vmode = cfg?.layout.vmode ?? 'masonry';
   // Collapse/expand a block (persisted in config so it sticks across opens).
@@ -190,7 +193,7 @@ function DashboardScreen(): React.JSX.Element {
   const spanOf = (z: DashboardConfig['zones'][number]) => (columns > 1 ? z.span : undefined);
   const band = (where: 'top' | 'bottom') => {
     const list = (cfg?.zones ?? []).map((z, i) => ({z, i})).filter(({z}) => spanOf(z) === where);
-    return list.length ? <View style={{paddingHorizontal: 4}}>{list.map(({z, i}) => renderZone(z, i, 1))}</View> : null;
+    return list.length ? <View style={{paddingHorizontal: half}}>{list.map(({z, i}) => renderZone(z, i, 1))}</View> : null;
   };
 
   // Header chrome adopts the chosen design + font + text size (same ThemedButton as
@@ -200,7 +203,7 @@ function DashboardScreen(): React.JSX.Element {
   const ff = fontFamily ? {fontFamily} : null;
 
   return (
-    <View style={ui.container}>
+    <View style={[ui.container, {padding: pagePad}]}>
       <View style={ui.header}>
         {/* Configuration pinned far left; the name centred; refresh + fold on the right. */}
         <View style={ui.headerBtns}>
@@ -228,7 +231,7 @@ function DashboardScreen(): React.JSX.Element {
           {/* Each column is its own independent vertical stack (heights differ freely). */}
           <View style={ui.zoneGrid}>
             {Array.from({length: columns}).map((_, ci) => (
-              <View key={ci} style={ui.zoneCol}>
+              <View key={ci} style={[ui.zoneCol, {paddingHorizontal: half}]}>
                 {cfg.zones
                   .map((z, i) => ({z, i}))
                   .filter(({z}) => !spanOf(z) && colOf(z) === ci)

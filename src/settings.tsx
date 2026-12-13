@@ -11,26 +11,56 @@ import {Image, Keyboard, Modal as RNModal, NativeModules, ScrollView, StyleSheet
 
 const KOFI_QR = require('../assets/kofi-qr.png');
 
+import {DAY_TAGS, fillName, monthFolder, TIME_TAGS, yearFolder} from './dates';
+import {myTemplates, systemTemplates, templateLabel} from './create';
 import {
   BLOCK_HEIGHTS,
   BlockHeight,
   blockHeightPx,
   BubbleMode,
+  calendarTap,
+  CalendarTap,
   ClockStyle,
+  CREATE_FOLDERS,
+  CREATE_ICONS,
+  CREATE_LABELS,
+  CreateKind,
+  CreatePreset,
+  DAILY_DEFAULT,
+  DailyNotes,
+  MONTHLY_DEFAULT,
+  NotePeriod,
+  WEEKLY_DEFAULT,
+  dayOnlyName,
+  NoteOptions,
   DashboardConfig,
   DEFAULT_CONFIG,
   KeywordDisplay,
   loadConfig,
+  newPreset,
   NoteSort,
   RECENT_DEFAULT,
   RECENT_MAX,
   saveConfig,
   TextScale,
+  FONT_WEIGHT,
+  FontWeight,
+  TEXT_BASE_PX,
+  TEXT_PX_RANGE,
+  TEXT_SCALE,
+  HEADING_BASE_PX,
+  HEADING_PX_RANGE,
   Theme,
   THEMES,
   MAX_BLOCK_PX,
   MAX_CORNER,
+  MAX_SPACING,
+  LineWeight,
+  RowSpacing,
+  Spacing,
+  SPACING_DEFAULTS,
   MIN_BLOCK_PX,
+  RecentShow,
   Zone,
   ZoneCommon,
   ZONE_ICONS,
@@ -48,7 +78,7 @@ import {indexTitles, IndexProgress, titleIndexStats} from './notetoc';
 import {formatScanTime} from './scancache';
 import {isSdPath, SD_SYSTEM_DIR, sdRoots, StorageRoot, storageRoots} from './storage';
 import {APP_BLOCK, CURATED_APPS} from './apps';
-import {Btn, fileGlyph as fileKindGlyph, ui} from './ui';
+import {Btn, fileGlyph as fileKindGlyph, fontFamilyFor, ui} from './ui';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
 import {allClipLabels} from './clips';
@@ -64,12 +94,21 @@ interface Pick {
 type Modal =
   | null
   | {kind: 'shortcuts'; foldersOnly?: boolean; onDone: (picks: Pick[]) => void} // multi-select folders/notes/PDFs/EPUBs
+  | {kind: 'folder'; start?: string; onPick: (path: string) => void} // one folder: opens on `start`, "Use this folder"
   | {kind: 'apps'; onDone: (apps: {label: string; component: string}[]) => void}
   | {kind: 'kw'; folders: string[]; onPick: (kw: string) => void}
   | {kind: 'profiles'; cfg: DashboardConfig; onLoad: (c: DashboardConfig) => void};
 
 const STEP_TITLES = ['Look', 'Sections'];
 const LAST_STEP = STEP_TITLES.length;
+
+/** Make `target` exactly `source` (Reset, loading a saved config). Not a merge:
+ *  a setting left at its default is absent from `source`, and a merge would keep
+ *  today's value for it (spacing, lines, corners, font…). */
+function replaceConfig(target: DashboardConfig, source: DashboardConfig): void {
+  for (const k of Object.keys(target)) delete (target as any)[k];
+  Object.assign(target, source);
+}
 
 export function SettingsScreen(): React.JSX.Element {
   const [cfg, setCfg] = useState<DashboardConfig | null>(null);
@@ -80,10 +119,17 @@ export function SettingsScreen(): React.JSX.Element {
     loadConfig().then(setCfg);
   }, []);
 
+  // The latest config, not the one this render saw: a text field saving on
+  // unmount (after ✕ / ▲ / ▼ in the same tap) must patch the config that change
+  // made, or the change would be written back over.
+  const latest = useRef<DashboardConfig | null>(null);
+  latest.current = latest.current ?? cfg;
   const update = (fn: (c: DashboardConfig) => void) => {
-    if (!cfg) return;
-    const next = clone(cfg);
+    const base = latest.current ?? cfg;
+    if (!base) return;
+    const next = clone(base);
     fn(next);
+    latest.current = next;
     setCfg(next);
     saveConfig(next); // autosave: nothing is lost on Back / ✕ / navigation
   };
@@ -92,18 +138,54 @@ export function SettingsScreen(): React.JSX.Element {
   const goBack = () => setStep(s => Math.max(1, s - 1));
 
   if (!cfg) return <View style={ui.container}><Text style={ui.hint}>loading…</Text></View>;
-  if (modal) return <ModalHost modal={modal} close={() => setModal(null)} />;
 
+  // A picker (folders, apps, keywords, saved configs) is drawn OVER the settings,
+  // which stay mounted underneath: closing it returns to the same scroll position
+  // with the same block and button still open (replacing the screen rebuilt it
+  // from the top).
+  return (
+    <View style={{flex: 1}}>
+      <SettingsBody cfg={cfg} step={step} update={update} setModal={setModal} goNext={goNext} goBack={goBack} />
+      {modal && (
+        <View style={[StyleSheet.absoluteFill, {backgroundColor: '#ffffff'}]}>
+          <ModalHost modal={modal} close={() => setModal(null)} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function SettingsBody({
+  cfg,
+  step,
+  update,
+  setModal,
+  goNext,
+  goBack,
+}: {
+  cfg: DashboardConfig;
+  step: number;
+  update: UP;
+  setModal: (m: Modal) => void;
+  goNext: () => void;
+  goBack: () => void;
+}) {
   return (
     <View style={ui.container}>
       <View style={ui.header}>
         <View style={ui.headerBtns}>
-          <TouchableOpacity style={ui.iconBtn} onPress={() => update(c => Object.assign(c, clone(DEFAULT_CONFIG)))}>
+          <TouchableOpacity style={ui.iconBtn} onPress={() => update(c => replaceConfig(c, clone(DEFAULT_CONFIG)))}>
             <Text style={ui.iconText}>↺ Reset all</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={ui.iconBtn}
-            onPress={() => setModal({kind: 'profiles', cfg, onLoad: c => update(x => Object.assign(x, c))})}>
+            onPress={() =>
+              setModal({
+                kind: 'profiles',
+                cfg,
+                onLoad: c => update(x => replaceConfig(x, c)),
+              })
+            }>
             <Text style={ui.iconText}>▤ Save/load config</Text>
           </TouchableOpacity>
         </View>
@@ -168,11 +250,23 @@ function GoDashboardBtn({primary}: {primary?: boolean}) {
 
 // ===== Step 1: Look (Layout + Design + Bubble) ============================
 /** Stable RN fontFamily name for a MyStyle font path (must match App.tsx's). */
-function fontFam(path: string): string {
-  let h = 0;
-  for (let i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) | 0;
-  return 'udf' + (h >>> 0).toString(36);
+const fontFam = fontFamilyFor;
+
+/** The fonts in MyStyle/fonts, each registered so a choice previews in its own typeface. */
+function useMyFonts(): {name: string; path: string}[] {
+  const [fonts, setFonts] = useState<{name: string; path: string}[]>([]);
+  useEffect(() => {
+    DashboardNative.listFonts?.()
+      .then((fs: {name: string; path: string}[]) => {
+        setFonts(fs ?? []);
+        for (const f of fs ?? []) DashboardNative.registerFont?.(f.path, fontFam(f.path)).catch(() => {});
+      })
+      .catch(() => {});
+  }, []);
+  return fonts;
 }
+
+const WEIGHT_OPTIONS: {v: FontWeight; label: string}[] = [{v: 'light', label: 'Light'}, {v: 'normal', label: 'Normal'}, {v: 'medium', label: 'Medium'}, {v: 'bold', label: 'Bold'}];
 
 /** A titled, collapsible card that groups related settings so the Look step reads
  *  as a few sections instead of one long wall. Open state is per-session. */
@@ -197,16 +291,15 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
       // A block that lived in a now-removed column falls back into the last one.
       for (const z of c.zones) if ((z.col ?? 0) > n - 1) z.col = n - 1;
     });
-  const [fonts, setFonts] = useState<{name: string; path: string}[]>([]);
-  useEffect(() => {
-    DashboardNative.listFonts?.()
-      .then((fs: {name: string; path: string}[]) => {
-        setFonts(fs ?? []);
-        // Register each so its choice below can preview in its own typeface.
-        for (const f of fs ?? []) DashboardNative.registerFont?.(f.path, fontFam(f.path)).catch(() => {});
-      })
-      .catch(() => {});
-  }, []);
+  const fonts = useMyFonts();
+  const setSpacing = (k: keyof Spacing, v: number | undefined) =>
+    update(c => {
+      const sp: Spacing = {...(c.spacing ?? {})};
+      if (v === undefined) delete sp[k];
+      else sp[k] = v;
+      if (Object.keys(sp).length) c.spacing = sp;
+      else delete c.spacing;
+    });
   return (
     <View>
       <Group title="Layout & theme" defaultOpen>
@@ -251,6 +344,72 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
           <Mini label="＋" onPress={() => update(c => void (c.corners = Math.min(MAX_CORNER, (c.corners ?? 8) + 2)))} />
         </View>
       )}
+
+      <Text style={ui.wizStepTag}>Lines</Text>
+      <Text style={ui.subLabel}>Weight of the block frames, title rules and button borders. Bolder lines read better on e-ink.</Text>
+      <Seg
+        options={[
+          {v: 'thin', label: 'Thin'},
+          {v: 'normal', label: 'Normal'},
+          {v: 'bold', label: 'Bold'},
+        ]}
+        value={cfg.lines ?? 'normal'}
+        onChange={v =>
+          update(c => {
+            if (v === 'normal') delete c.lines;
+            else c.lines = v as LineWeight;
+          })
+        }
+      />
+
+      <Text style={ui.wizStepTag}>Spacing</Text>
+      <Text style={ui.subLabel}>Give the dashboard more air, or pack more in: the space between blocks, between columns, inside the blocks and around the page.</Text>
+      <SpacingRow
+        label="Between blocks"
+        value={cfg.spacing?.blocks}
+        fallback="the design's own"
+        start={12}
+        onChange={v => setSpacing('blocks', v)}
+      />
+      {cols > 1 && (
+        <SpacingRow
+          label="Between columns"
+          value={cfg.spacing?.columns}
+          fallback={`${SPACING_DEFAULTS.columns} px`}
+          start={SPACING_DEFAULTS.columns}
+          onChange={v => setSpacing('columns', v)}
+        />
+      )}
+      <SpacingRow
+        label="Inside blocks"
+        value={cfg.spacing?.inner}
+        fallback="the design's own"
+        start={8}
+        onChange={v => setSpacing('inner', v)}
+      />
+      <SpacingRow
+        label="Page margin"
+        value={cfg.spacing?.page}
+        fallback={`${SPACING_DEFAULTS.page} px`}
+        start={SPACING_DEFAULTS.page}
+        onChange={v => setSpacing('page', v)}
+      />
+
+      <Text style={ui.subLabel}>List rows: the space between the lines of a list (shortcuts, recent files, stars, to-dos…).</Text>
+      <Seg
+        options={[
+          {v: 'tight', label: 'Tight'},
+          {v: 'normal', label: 'Normal'},
+          {v: 'airy', label: 'Airy'},
+        ]}
+        value={cfg.rows ?? 'normal'}
+        onChange={v =>
+          update(c => {
+            if (v === 'normal') delete c.rows;
+            else c.rows = v as RowSpacing;
+          })
+        }
+      />
 
       <Text style={ui.wizStepTag}>Design: on your {cols}-column layout</Text>
       <View style={ui.snapWrap}>
@@ -300,31 +459,23 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
       </Group>
       <Group title="Text & font" defaultOpen>
       <Text style={ui.wizStepTag}>Text size (bigger = easier finger taps)</Text>
-      <View style={ui.row}>
-        {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => (
-          <TouchableOpacity
-            key={sz}
-            style={[ui.choice, cfg.textScale === sz && ui.choiceOn]}
-            onPress={() => update(c => void (c.textScale = sz))}>
-            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, cfg.textScale === sz && ui.choiceTextOn]}>
-              {sz}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SizeRow
+        scale={cfg.textScale}
+        px={cfg.textPx}
+        base={TEXT_BASE_PX}
+        range={TEXT_PX_RANGE}
+        onScale={sz => update(c => void ((c.textScale = sz), delete c.textPx))}
+        onPx={v => update(c => void (c.textPx = v))}
+      />
       <Text style={ui.wizStepTag}>Heading size (section titles)</Text>
-      <View style={ui.row}>
-        {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => (
-          <TouchableOpacity
-            key={sz}
-            style={[ui.choice, cfg.headingScale === sz && ui.choiceOn]}
-            onPress={() => update(c => void (c.headingScale = sz))}>
-            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, cfg.headingScale === sz && ui.choiceTextOn]}>
-              {sz}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SizeRow
+        scale={cfg.headingScale}
+        px={cfg.headingPx}
+        base={HEADING_BASE_PX}
+        range={HEADING_PX_RANGE}
+        onScale={sz => update(c => void ((c.headingScale = sz), delete c.headingPx))}
+        onPx={v => update(c => void (c.headingPx = v))}
+      />
 
       <Text style={ui.wizStepTag}>Font</Text>
       <Text style={ui.subLabel}>Drop .ttf/.otf files into MyStyle/fonts to use your own. Applies to the dashboard text.</Text>
@@ -341,6 +492,25 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
         ))}
       </View>
       {fonts.length === 0 && <Text style={ui.subLabel}>No fonts found in MyStyle/fonts.</Text>}
+
+      <Text style={ui.wizStepTag}>Text weight</Text>
+      <Text style={ui.subLabel}>
+        The list text. The Supernote's own font has all four; a MyStyle font has one weight: Medium and Bold draw it
+        thicker, Light has no effect (drop its Light file into MyStyle/fonts and choose it instead).
+      </Text>
+      <Seg options={WEIGHT_OPTIONS} value={cfg.textWeight ?? 'normal'} onChange={v => update(c => void (v === 'normal' ? delete c.textWeight : (c.textWeight = v as FontWeight)))} />
+      <Text style={ui.wizStepTag}>Title weight</Text>
+      <Seg
+        options={[{v: '', label: "Design's own"}, ...WEIGHT_OPTIONS]}
+        value={cfg.titleWeight ?? ''}
+        onChange={v => update(c => void (v ? (c.titleWeight = v as FontWeight) : delete c.titleWeight))}
+      />
+      <Text style={ui.wizStepTag}>Title alignment</Text>
+      <Seg
+        options={[{v: 'left', label: 'Left'}, {v: 'center', label: 'Centred'}]}
+        value={cfg.titleAlign ?? 'left'}
+        onChange={v => update(c => void (v === 'center' ? (c.titleAlign = 'center') : delete c.titleAlign))}
+      />
 
       <Text style={ui.wizStepTag}>Block icons</Text>
       <Text style={ui.subLabel}>Show each block's type icon (★ # 🕑 …) on its dashboard title.</Text>
@@ -431,7 +601,7 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
   );
 }
 
-const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc'];
+const ADDABLE: Zone['type'][] = ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'quick'];
 
 /** Icon + name for a placed block in the canvas. */
 function blockLabel(z: Zone): string {
@@ -670,6 +840,7 @@ function ZoneContentEditor({
       {z.type === 'relay' && <RelayEditor i={i} zone={z} update={update} />}
       {z.type === 'calendar' && <CalendarEditor i={i} zone={z} update={update} openModal={openModal} />}
       {z.type === 'calc' && <CalcEditor i={i} zone={z} update={update} />}
+      {z.type === 'quick' && <QuickCreateEditor i={i} zone={z} update={update} openModal={openModal} />}
       {showHeight && <HeightRow i={i} zone={z} update={update} vmode={vmode} />}
       {columns > 1 && (
         <View>
@@ -1082,6 +1253,86 @@ function Seg({options, value, onChange}: {options: {v: string; label: string}[];
  *  name moves to its own line: enough for an icon and ~8 characters. */
 const NAME_MIN_W = 110;
 
+/** One Look → Spacing line: "Default" (the design's or the plugin's), or a px
+ *  value set with − / ＋ (4 px steps). */
+/** A text size: S / M / L / XL, or a size typed in px (− / ＋ by 1 px, or the
+ *  field: saved on Done or when it loses focus). A typed size unselects the
+ *  letters; a letter clears the typed size. */
+function SizeRow({
+  scale,
+  px,
+  base,
+  range,
+  onScale,
+  onPx,
+}: {
+  scale: TextScale;
+  px?: number;
+  base: number;
+  range: readonly [number, number];
+  onScale: (s: TextScale) => void;
+  onPx: (v: number) => void;
+}) {
+  const shown = px ?? Math.round(base * TEXT_SCALE[scale]);
+  const [t, setT] = useState(String(shown));
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setT(String(shown));
+  }, [shown]);
+  const commit = (v: number) => {
+    if (!isFinite(v)) return setT(String(shown));
+    const c = Math.max(range[0], Math.min(range[1], Math.round(v)));
+    setT(String(c));
+    if (c !== shown || px === undefined) onPx(c);
+  };
+  return (
+    <View style={[ui.row, {alignItems: 'center', flexWrap: 'wrap'}]}>
+      {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => {
+        const on = px === undefined && scale === sz;
+        return (
+          <TouchableOpacity key={sz} style={[ui.choice, on && ui.choiceOn]} onPress={() => onScale(sz)}>
+            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, on && ui.choiceTextOn]}>{sz}</Text>
+          </TouchableOpacity>
+        );
+      })}
+      <View style={{flexDirection: 'row', alignItems: 'center', marginLeft: 10}}>
+        <Mini label="−" onPress={() => commit(shown - 1)} />
+        <TextInput
+          style={[ui.titleInput, {width: 64, textAlign: 'center', marginHorizontal: 6, paddingVertical: 4}, px !== undefined && {borderWidth: 2}]}
+          value={t}
+          keyboardType="numeric"
+          onChangeText={setT}
+          onFocus={() => (focused.current = true)}
+          onEndEditing={() => {
+            focused.current = false;
+            commit(parseInt(t, 10));
+          }}
+          onSubmitEditing={() => commit(parseInt(t, 10))}
+        />
+        <Text style={ui.itemText}>px</Text>
+        <Mini label="＋" onPress={() => commit(shown + 1)} />
+      </View>
+    </View>
+  );
+}
+
+function SpacingRow({label, value, fallback, start, onChange}: {label: string; value?: number; fallback: string; start: number; onChange: (v: number | undefined) => void}) {
+  const step = (d: number) => onChange(Math.max(0, Math.min(MAX_SPACING, (value ?? start) + d)));
+  return (
+    <View style={[ui.row, {alignItems: 'center', flexWrap: 'wrap', marginTop: 6}]}>
+      <Text style={[ui.itemText, {width: 150}]}>{label}</Text>
+      <Mini label="−" onPress={() => step(-4)} />
+      <Text style={[ui.itemText, {marginHorizontal: 10, minWidth: 60, textAlign: 'center'}]}>{value === undefined ? 'default' : `${value} px`}</Text>
+      <Mini label="＋" onPress={() => step(4)} />
+      {value !== undefined ? (
+        <Mini label="Default" onPress={() => onChange(undefined)} />
+      ) : (
+        <Text style={[ui.subLabel, {marginLeft: 10}]}>({fallback})</Text>
+      )}
+    </View>
+  );
+}
+
 const Mini = ({label, onPress, big}: {label: string; onPress: () => void; big?: boolean}) => (
   <TouchableOpacity style={[ui.miniBtn, big && ui.miniBtnBig]} onPress={onPress}>
     <Text style={[ui.miniBtnText, big && ui.miniBtnTextBig]}>{label}</Text>
@@ -1171,6 +1422,7 @@ function EditableTitle({value, onSave}: {value: string; onSave: (t: string) => v
 // ===== modals ==============================================================
 function ModalHost({modal, close}: {modal: NonNullable<Modal>; close: () => void}) {
   if (modal.kind === 'shortcuts') return <ShortcutBrowser foldersOnly={modal.foldersOnly} onDone={p => {modal.onDone(p); close();}} onClose={close} />;
+  if (modal.kind === 'folder') return <FolderPicker start={modal.start} onPick={f => {modal.onPick(f); close();}} onClose={close} />;
   if (modal.kind === 'apps') return <AppPickerModal onDone={as => {modal.onDone(as); close();}} onClose={close} />;
   if (modal.kind === 'kw') return <KeywordPicker folders={modal.folders} onPick={k => {modal.onPick(k); close();}} onClose={close} />;
   return <ProfilesModal cfg={modal.cfg} onLoad={c => {modal.onLoad(c); close();}} onClose={close} />;
@@ -1258,19 +1510,22 @@ async function listDirSorted(d: string): Promise<any[]> {
     return [];
   }
 }
-const isOpenableFile = (name: string) => /\.(note|pdf|epub)$/i.test(name);
+const isOpenableFile = (name: string) => /\.(note|pdf|epub|docx)$/i.test(name);
 const fileGlyph = (name: string) =>
-  /\.pdf$/i.test(name) ? '📕 ' : /\.epub$/i.test(name) ? '📗 ' : /\.note$/i.test(name) ? '📄 ' : '   ';
+  /\.pdf$/i.test(name) ? '📕 ' : /\.epub$/i.test(name) ? '📗 ' : /\.docx$/i.test(name) ? '📝 ' : /\.note$/i.test(name) ? '📄 ' : '   ';
 
 /** Directory-navigation state for the browser modal: stays within the storage
  *  volume it is on (internal or an SD card); `roots` lets the UI switch volume. */
-function useDirBrowser() {
-  const [dir, setDir] = useState(NOTE_START);
+function useDirBrowser(start = NOTE_START) {
+  const [dir, setDir] = useState(start);
   const [entries, setEntries] = useState<any[]>([]);
   const [roots, setRoots] = useState<StorageRoot[]>([{label: 'Internal', root: STORAGE_ROOT}]);
   const load = async (d: string) => {setEntries(await listDirSorted(d)); setDir(d);};
   useEffect(() => {
-    load(NOTE_START);
+    // A folder that doesn't exist yet (a month folder, say) opens on its parent.
+    DashboardNative.fileExists(start)
+      .catch(() => false)
+      .then((ok: boolean) => load(ok ? start : start === NOTE_START ? NOTE_START : start.substring(0, start.lastIndexOf('/')) || NOTE_START));
     storageRoots().then(setRoots);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const root = roots.find(r => dir === r.root || dir.startsWith(r.root + '/'))?.root ?? STORAGE_ROOT;
@@ -1491,9 +1746,25 @@ function RelayEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
     </View>
   );
 }
+/** Default Recent titles, in the order all / notes / docs. */
+const RECENT_TITLES = ['Recent', 'Recent notes', 'Recent documents'];
+
 function RecentEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'recent'}>; update: UP}) {
   return (
     <View>
+      <Text style={ui.subLabel}>Show</Text>
+      <Seg
+        options={[{v: 'all', label: 'All'}, {v: 'notes', label: 'Notes'}, {v: 'docs', label: 'Documents'}]}
+        value={zone.show ?? 'all'}
+        onChange={v =>
+          update(c => {
+            const z = c.zones[i] as Extract<Zone, {type: 'recent'}>;
+            z.show = v === 'all' ? undefined : (v as RecentShow);
+            // A title still at a default follows the choice; a custom one is kept.
+            if (z.title === undefined || RECENT_TITLES.includes(z.title)) z.title = RECENT_TITLES[['all', 'notes', 'docs'].indexOf(v)];
+          })
+        }
+      />
       <Text style={ui.subLabel}>How many recent files to show (up to {RECENT_MAX}; some firmware only tracks the last 8 opened)</Text>
       <Seg
         options={[{v: '4', label: '4'}, {v: '8', label: '8'}, {v: '12', label: '12'}, {v: '16', label: '16'}, {v: '20', label: '20'}]}
@@ -1506,6 +1777,46 @@ function RecentEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 
         value={zone.display ?? 'list'}
         onChange={v => update(c => void ((c.zones[i] as any).display = v))}
       />
+    </View>
+  );
+}
+
+/** Pick ONE folder: browse into it, then "Use this folder" (the folder shown). */
+function FolderPicker({start, onPick, onClose}: {start?: string; onPick: (path: string) => void; onClose: () => void}) {
+  const {dir, entries, load, up, atRoot, roots, root} = useDirBrowser(start || NOTE_START);
+  const folders = entries.filter(e => e.isDir);
+  return (
+    <View style={ui.container}>
+      <View style={ui.header}>
+        <Text style={ui.wizTitle}>Choose a folder</Text>
+        <View style={ui.headerBtns}>
+          <TouchableOpacity style={ui.navBtn} onPress={onClose}>
+            <Text style={ui.navBtnText}>✕ Cancel</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[ui.navBtn, ui.navBtnPri, {marginLeft: 8}]} onPress={() => onPick(dir.replace(/\/+$/, ''))}>
+            <Text style={[ui.navBtnText, ui.navBtnTextPri]}>✓ Use this folder</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      {roots.length > 1 && (
+        <View style={ui.row}>
+          {roots.map(r => (
+            <Btn key={r.root} label={(r.root === root ? '● ' : '') + r.label} onPress={() => load(r.root)} small />
+          ))}
+        </View>
+      )}
+      <View style={ui.row}>
+        <Btn label="⬆ Up" onPress={up} disabled={atRoot} small />
+      </View>
+      <Text style={[ui.itemText, {fontWeight: '600'}]}>📁 {dir.replace(STORAGE_ROOT + '/', '') || 'Internal storage'}</Text>
+      <ScrollView style={ui.pickerFull}>
+        {folders.length === 0 && <Text style={[ui.empty, {padding: 10}]}>(no sub-folder)</Text>}
+        {folders.map((e, i) => (
+          <TouchableOpacity key={i} style={ui.pickerRow} onPress={() => load(e.path)}>
+            <Text style={ui.pickerRowText}>📁 {e.name}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -1525,6 +1836,7 @@ function newZone(type: Zone['type']): Zone {
   if (type === 'relay') return {type, title: 'Relay tasks', groupBy: 'due', showDetail: false};
   if (type === 'calendar') return {type, title: 'Calendar', weekStart: 'auto', weekNum: 'off', dayNames: 'letter', today: 'fill', weekendGrey: true, otherMonths: true};
   if (type === 'calc') return {type, title: 'Calculator', decimal: 'auto'};
+  if (type === 'quick') return {type, title: 'Quick create', display: 'icons', presets: [newPreset('note')]};
   return {type: 'apps', title: 'Apps', apps: []};
 }
 
@@ -1540,6 +1852,8 @@ function offsetLabel(offset: number): string {
 
 function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: 'clock'}>; update: UP}) {
   const extras = zone.extras ?? [];
+  const fonts = useMyFonts();
+  const setZ = (k: 'font' | 'weight', v: any) => update(c => void (v === undefined ? delete (c.zones[i] as any)[k] : ((c.zones[i] as any)[k] = v)));
   const patchExtras = (fn: (arr: {label: string; offset: number}[]) => void) =>
     update(c => {
       const z = c.zones[i] as any;
@@ -1565,6 +1879,23 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
             );
           })}
         </View>
+        <Text style={ui.subLabel}>Font</Text>
+        <View style={ui.row}>
+          <TouchableOpacity style={[ui.choice, !zone.font && ui.choiceOn]} onPress={() => setZ('font', undefined)}>
+            <Text style={[ui.choiceText, !zone.font && ui.choiceTextOn]}>Dashboard font</Text>
+          </TouchableOpacity>
+          {fonts.map(f => (
+            <TouchableOpacity key={f.path} style={[ui.choice, zone.font === f.path && ui.choiceOn]} onPress={() => setZ('font', f.path)}>
+              <Text style={[ui.choiceText, {fontFamily: fontFam(f.path)}, zone.font === f.path && ui.choiceTextOn]}>{f.name.replace(/\.(ttf|otf)$/i, '')}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {fonts.length === 0 && <Text style={ui.itemText}>Drop .ttf / .otf files into MyStyle/fonts to choose one here.</Text>}
+        <Text style={ui.subLabel}>Time weight</Text>
+        <Seg options={WEIGHT_OPTIONS} value={zone.weight ?? 'bold'} onChange={v => setZ('weight', v === 'bold' ? undefined : v)} />
+        {(zone.style ?? 'large') === 'mono' && (
+          <Text style={ui.itemText}>The Digital style draws the time in its own 7-segment face: the font and weight apply to the date.</Text>
+        )}
         <Text style={ui.subLabel}>Time format</Text>
         <Seg
           options={[{v: '24', label: '24-hour'}, {v: '12', label: '12-hour'}]}
@@ -1626,6 +1957,8 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
           style={zone.style ?? 'large'}
           hour24={zone.hour24 !== false}
           s={0.85}
+          font={zone.font ? fontFam(zone.font) : undefined}
+          weight={FONT_WEIGHT[zone.weight ?? 'bold']}
           locale={zone.locale}
           showDate={zone.showDate !== false}
           weekNum={zone.weekNum ?? 'off'}
@@ -1638,11 +1971,419 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
 
 const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
 
+/** Calendar daily / weekly / monthly notes: the same note options as a Quick create note (one
+ *  editor for both), with a name built only from the day's tags. */
+function PeriodNotesEditor({i, zone, update, openModal, period = 'day'}: EditorProps<'calendar'> & {period?: NotePeriod}) {
+  const key = PERIOD_KEY[period];
+  const d = zone[key] ?? PERIOD_DEFAULT[period];
+  const setD = (patch: Partial<DailyNotes>) =>
+    update(c => {
+      const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
+      const next: any = {...(z[key] ?? d), ...patch};
+      for (const k of Object.keys(patch)) if ((patch as any)[k] === undefined) delete next[k];
+      z[key] = next;
+    });
+  return (
+    <View style={{marginTop: 4}}>
+      {PERIOD_HELP[period] ? <Text style={[ui.itemText, {marginBottom: 6}]}>{PERIOD_HELP[period]}</Text> : null}
+      <NoteOptionsEditor o={d} set={setD} openModal={openModal} locale={zone.locale} period={period} />
+    </View>
+  );
+}
+
+const PERIOD_KEY = {day: 'daily', week: 'weekly', month: 'monthly'} as const;
+const PERIOD_LABEL: Record<NotePeriod, string> = {
+  day: 'Daily notes (tap a day)',
+  week: 'Weekly notes (tap a week number)',
+  month: 'Monthly notes (tap the month name)',
+};
+const PERIOD_DEFAULT: Record<NotePeriod, NoteOptions> = {day: DAILY_DEFAULT, week: WEEKLY_DEFAULT, month: MONTHLY_DEFAULT};
+const PERIOD_HELP: Record<NotePeriod, string> = {
+  day: '',
+  week:
+    'The week numbers show even when "Week numbers" is Off. {week} is the ISO week number and {yyyy} its year (30 Dec 2024 is in 2025-W01).',
+  month: 'The month name no longer goes back to this month: the ↺ next to it does.',
+};
+/** The date that stands for the current day / week / month in a name preview
+ *  (a week by its Thursday, a month by its 1st, as the calendar passes them). */
+function periodDate(period: NotePeriod, now: Date): Date {
+  if (period === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
+  if (period === 'week') return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + 3);
+  return now;
+}
+
+/**
+ * How a new note is made, for daily notes and Quick create alike: folder (and
+ * the month sub-folder), name, then for a note its template, recognition and
+ * orientation. `daily`: the name may only use the day's tags, since a day's
+ * note is found again by its name. `kind` hides what a drawing or a document
+ * doesn't have.
+ */
+function NoteOptionsEditor({
+  o,
+  set,
+  openModal,
+  locale,
+  period,
+  kind = 'note',
+}: {
+  o: NoteOptions;
+  set: (patch: Partial<NoteOptions>) => void;
+  openModal: (m: Modal) => void;
+  locale?: string;
+  /** The calendar's day / week / month notes (found again by name). */
+  period?: NotePeriod;
+  kind?: CreateKind;
+}) {
+  const daily = !!period;
+  const now = period ? periodDate(period, new Date()) : new Date();
+  const fallback = PERIOD_DEFAULT[period ?? 'day'].name;
+  // Sub-folders offered: per month (daily notes, Quick create), per month or per
+  // year (weekly notes), per year (monthly notes).
+  const subs: ('month' | 'year')[] = period === 'month' ? ['year'] : period === 'week' ? ['month', 'year'] : ['month'];
+  const where = (o.byMonth ? monthFolder(o.folder, now) : o.byYear ? yearFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
+  return (
+    <View>
+      <Text style={ui.subLabel}>Folder</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>📁 {where}</Text>
+      <View style={ui.row}>
+        <Btn small label="Choose a folder…" onPress={() => openModal({kind: 'folder', start: o.folder, onPick: f => set({folder: f})})} />
+      </View>
+      <Seg
+        options={[
+          {v: 'off', label: 'In this folder'},
+          ...subs.map(k =>
+            k === 'year'
+              ? {v: 'year', label: `In a folder per year (${now.getFullYear()})`}
+              : {v: 'month', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
+          ),
+        ]}
+        value={o.byMonth ? 'month' : o.byYear ? 'year' : 'off'}
+        onChange={v => set({byMonth: v === 'month' ? true : undefined, byYear: v === 'year' ? true : undefined})}
+      />
+      {daily && (
+        <Text style={[ui.itemText, {marginTop: 4}]}>
+          A {period}'s note is only looked for where a new one would go: after changing the folder or this option, the notes
+          already made elsewhere lose their dot (move them to see them again).
+        </Text>
+      )}
+      {kind === 'drawing' ? (
+        <Text style={[ui.itemText, {marginTop: 6}]}>
+          A tap opens Atelier's “new drawing” screen in this folder: Atelier asks for the name and the canvas size.
+        </Text>
+      ) : (
+        <View>
+          <Text style={ui.subLabel}>{daily ? "Name (changing it doesn't rename the notes already made)" : 'Name'}</Text>
+          <TextField
+            value={o.name}
+            onSave={t => set({name: daily ? dayOnlyName(t, fallback) : t.trim() || '{stamp}'})}
+            tags={daily ? DAY_TAGS : [...TIME_TAGS, ...DAY_TAGS]}
+          />
+          <Text style={[ui.itemText, {marginBottom: 6}]}>
+            {period === 'week' ? 'This week: ' : period === 'month' ? 'This month: ' : daily ? 'Today: ' : 'Now: '}
+            {fillName(o.name, now, locale, o.folder)}
+            {kind === 'doc' ? '.docx' : '.note'}
+          </Text>
+        </View>
+      )}
+      {kind === 'note' && (
+        <View>
+          <StylePicker value={o.template} onChange={t => set({template: t})} />
+          <Text style={ui.subLabel}>Handwriting recognition</Text>
+          <Seg
+            options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'Real-time'}]}
+            value={o.recognition ? 'on' : 'off'}
+            onChange={v => set({recognition: v === 'on' ? true : undefined})}
+          />
+          <Text style={ui.subLabel}>Orientation</Text>
+          <Seg
+            options={[{v: 'p', label: 'Portrait'}, {v: 'l', label: 'Landscape'}]}
+            value={o.landscape ? 'l' : 'p'}
+            onChange={v => set({landscape: v === 'l' ? true : undefined})}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Template of a new note: the Supernote's styles, then the user's own
+ *  templates (images in MyStyle), listed only when opened (it reads folders). */
+function StylePicker({value, onChange}: {value?: string; onChange: (t: string | undefined) => void}) {
+  const [styles, setStyles] = useState<{system: string[]; mine: string[]} | null>(null);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (picking && !styles) Promise.all([systemTemplates(), myTemplates()]).then(([system, mine]) => setStyles({system, mine}));
+  }, [picking, styles]);
+  const chip = (t: string, label: string) => {
+    const on = (value ?? 'style_white') === t;
+    return (
+      <TouchableOpacity
+        key={t}
+        style={[ui.choice, {marginRight: 6, marginBottom: 6, paddingVertical: 6, paddingHorizontal: 10}, on && ui.choiceOn]}
+        onPress={() => {
+          onChange(t !== 'style_white' ? t : undefined);
+          setPicking(false);
+        }}>
+        <Text style={[ui.choiceText, {fontSize: 13}, on && ui.choiceTextOn]}>{label}</Text>
+      </TouchableOpacity>
+    );
+  };
+  return (
+    <View>
+      <Text style={ui.subLabel}>Template of a new note</Text>
+      <Text style={[ui.itemText, {marginBottom: 6}]}>{templateLabel(value)}</Text>
+      <View style={ui.row}>
+        <Btn small label={picking ? 'Close the list' : 'Choose a template…'} onPress={() => setPicking(x => !x)} />
+      </View>
+      {picking && !styles && <Text style={ui.empty}>loading…</Text>}
+      {picking && styles && (
+        <View>
+          <Text style={ui.subLabel}>Supernote templates</Text>
+          <View style={ui.row}>{styles.system.map(t => chip(t, templateLabel(t)))}</View>
+          {styles.mine.length > 0 && <Text style={ui.subLabel}>Your templates (images in MyStyle)</Text>}
+          {styles.mine.length > 0 && <View style={ui.row}>{styles.mine.map(t => chip(t, templateLabel(t)))}</View>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A one-line text setting: saves as you type (debounced) and on Done / tap
+ *  away, like the block title (handwriting converted to text may not fire Done). */
+function TextField({value, onSave, tags}: {value: string; onSave: (t: string) => void; tags?: string[]}) {
+  const [t, setT] = useState(value);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setT(value);
+  }, [value]);
+  // A typed value not saved yet: saved when the debounce fires, on Done / blur,
+  // and also if the field goes away first (closing 🔧 must not lose it).
+  const pending = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const save = useRef(onSave);
+  save.current = onSave;
+  const flush = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (pending.current !== null) {
+      const v = pending.current;
+      pending.current = null;
+      save.current(v);
+    }
+  };
+  useEffect(() => flush, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const change = (n: string, now = false) => {
+    setT(n);
+    pending.current = n;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = now ? null : setTimeout(flush, 700);
+    if (now) flush();
+  };
+  return (
+    <View>
+      <TextInput
+        style={[ui.titleInput, {marginBottom: 6}]}
+        value={t}
+        onChangeText={n => change(n)}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onEndEditing={() => {
+          focused.current = false;
+          flush();
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
+        blurOnSubmit
+      />
+      {tags && (
+        <View style={ui.row}>
+          {tags.map(tag => (
+            // Added to what is in the field now, typed or not, and saved at once.
+            <Mini key={tag} label={tag} onPress={() => change(`${t}${t === '' || t.endsWith(' ') ? '' : ' '}${tag}`, true)} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const KIND_NAMES: Record<CreateKind, string> = {note: 'Note', drawing: 'Drawing (Atelier)', doc: 'Document (.docx)'};
+/** Symbols offered for a Quick create button (from the block-icon catalogue). */
+/** Quick create icons by theme: black symbols (crisp) and emoji (drawn in grey on
+ *  e-ink), all present in the Manta's fonts (checked against its font files). */
+const CREATE_ICON_GROUPS: [string, string[]][] = [
+  ['Writing', ['✎', '✏', '✒', '▤', '📝', '🗒', '☰', '📚', '📎', '🗂', '✉']],
+  ['Work', ['💼', '👥', '🤝', '📞', '💬', '📋', '📊', '📈', '🎯', '📌', '⚙']],
+  ['Time & tasks', ['🗓', '◷', '⏰', '⏳', '⏱', '☐', '☑', '✔', '⚑', '⚐']],
+  ['Ideas & learning', ['💡', '🧠', '🎓', '🔬', '🧪', '🧮', '⚛', '📐', '∑', 'π']],
+  ['Home & life', ['⌂', '🏠', '🍽', '☕', '💰', '👶', '🐾', '🌱', '✿']],
+  ['Health & sport', ['🩺', '💊', '🏋', '🧘', '🚲', '🍎']],
+  ['Out & about', ['🗺', '🧭', '🏖', '⚓']],
+  ['Creative', ['🎨', '🎵', '📷', '★']],
+  ['Markers', ['●', '◆', '◎', '✚', '✱', '➤']],
+];
+
+/** The icon of a Quick create button: the current one and Change…, which opens
+ *  the icons by theme (closed again by a pick, to keep the editor short). */
+function IconPicker({value, onChange}: {value: string; onChange: (icon: string) => void}) {
+  const [open, setOpen] = useState(false);
+  const cell = (icon: string, label = icon) => (
+    <TouchableOpacity
+      key={icon || 'none'}
+      onPress={() => {
+        onChange(icon);
+        setOpen(false);
+      }}
+      style={[ui.choice, {minWidth: 46, minHeight: 46, marginRight: 6, marginBottom: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6}, value === icon && ui.choiceOn]}>
+      <Text style={[ui.choiceText, {fontSize: icon ? 22 : 13}, value === icon && ui.choiceTextOn]}>{label}</Text>
+    </TouchableOpacity>
+  );
+  return (
+    <View>
+      <View style={[ui.row, {alignItems: 'center'}]}>
+        <Text style={{fontSize: 28, color: '#000000', minWidth: 40}}>{value || '—'}</Text>
+        <Btn small label={open ? 'Close' : 'Change…'} onPress={() => setOpen(!open)} />
+      </View>
+      {open && (
+        <View style={{marginTop: 6}}>
+          {CREATE_ICON_GROUPS.map(([title, icons]) => (
+            <View key={title}>
+              <Text style={ui.subLabel}>{title}</Text>
+              <View style={ui.row}>{icons.map(i => cell(i))}</View>
+            </View>
+          ))}
+          <View style={[ui.row, {marginTop: 4}]}>{cell('', 'No icon')}</View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Quick create: the block's buttons (＋ ▲ ▼ ✕ 🔧) and their layout. */
+function QuickCreateEditor({i, zone, update, openModal}: EditorProps<'quick'>) {
+  const [open, setOpen] = useState<number | null>(null);
+  const setP = (j: number, patch: Partial<CreatePreset>) =>
+    update(c => {
+      const z = c.zones[i] as Extract<Zone, {type: 'quick'}>;
+      const p: any = {...z.presets[j], ...patch};
+      for (const k of Object.keys(patch)) if ((patch as any)[k] === undefined) delete p[k];
+      z.presets[j] = p;
+    });
+  return (
+    <View>
+      <Text style={ui.subLabel}>Layout</Text>
+      <Seg
+        options={[{v: 'icons', label: 'Icons'}, {v: 'list', label: 'List'}, {v: 'inline', label: 'Inline'}]}
+        value={zone.display ?? 'icons'}
+        onChange={v => update(c => void ((c.zones[i] as any).display = v))}
+      />
+      <Text style={ui.subLabel}>Buttons (🔧 to set one up)</Text>
+      {zone.presets.map((p, j) => (
+        <View key={j}>
+          <View style={ui.itemRow}>
+            <Text style={ui.itemText}>
+              {p.icon ? p.icon + ' ' : ''}
+              {p.label} <Text style={ui.zoneMeta}>· {KIND_NAMES[p.kind]}</Text>
+            </Text>
+            <View style={ui.zoneRowBtns}>
+              <Mini label={open === j ? '▴' : '🔧'} onPress={() => setOpen(o => (o === j ? null : j))} />
+              <Mini
+                label="▲"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => moveItem((c.zones[i] as any).presets, j, -1));
+                }}
+              />
+              <Mini
+                label="▼"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => moveItem((c.zones[i] as any).presets, j, 1));
+                }}
+              />
+              <Mini
+                label="✕"
+                onPress={() => {
+                  setOpen(null);
+                  update(c => void (c.zones[i] as any).presets.splice(j, 1));
+                }}
+              />
+            </View>
+          </View>
+          {open === j && <PresetEditor p={p} set={patch => setP(j, patch)} openModal={openModal} />}
+        </View>
+      ))}
+      <View style={[ui.row, {marginTop: 6}]}>
+        {(['note', 'drawing', 'doc'] as CreateKind[]).map(k => (
+          <Btn
+            key={k}
+            small
+            label={`＋ ${k === 'note' ? 'Note' : k === 'drawing' ? 'Drawing' : 'Document'}`}
+            onPress={() => {
+              setOpen(zone.presets.length);
+              update(c => void (c.zones[i] as any).presets.push(newPreset(k)));
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** One Quick create button's settings: its own (label, icon, kind, on tap, name
+ *  taken), then the note options shared with daily notes. */
+function PresetEditor({p, set, openModal}: {p: CreatePreset; set: (patch: Partial<CreatePreset>) => void; openModal: (m: Modal) => void}) {
+  return (
+    <View style={{borderWidth: 2, borderColor: '#000000', borderRadius: 6, padding: 10, marginTop: 4, marginBottom: 12}}>
+      <Text style={ui.subLabel}>Label</Text>
+      <TextField value={p.label} onSave={t => set({label: t.trim()})} />
+      <Text style={ui.subLabel}>Icon</Text>
+      <IconPicker value={p.icon} onChange={v => set({icon: v})} />
+      <Text style={ui.subLabel}>Makes</Text>
+      <Seg
+        options={(['note', 'drawing', 'doc'] as CreateKind[]).map(k => ({v: k, label: KIND_NAMES[k]}))}
+        value={p.kind}
+        onChange={v => {
+          // The label, icon and folder follow the new kind while they are still
+          // the old kind's defaults; anything the user set stays.
+          const k = v as CreateKind;
+          const patch: Partial<CreatePreset> = {kind: k};
+          if (p.label === CREATE_LABELS[p.kind]) patch.label = CREATE_LABELS[k];
+          if (p.icon === CREATE_ICONS[p.kind]) patch.icon = CREATE_ICONS[k];
+          if (p.folder === CREATE_FOLDERS[p.kind]) patch.folder = CREATE_FOLDERS[k];
+          set(patch);
+        }}
+      />
+      <NoteOptionsEditor o={p} set={set} openModal={openModal} kind={p.kind} />
+      {p.kind !== 'drawing' && (
+        <View>
+          <Text style={ui.subLabel}>On tap</Text>
+          <Seg
+            options={[{v: 'ask', label: 'Confirm the name and folder'}, {v: 'direct', label: 'Create right away'}]}
+            value={p.ask === false ? 'direct' : 'ask'}
+            onChange={v => set({ask: v === 'direct' ? false : undefined})}
+          />
+          <Text style={ui.subLabel}>If the name is already taken</Text>
+          <Seg
+            options={[{v: 'open', label: 'Open that file'}, {v: 'another', label: 'Make another, “(2)”'}]}
+            value={p.ifExists ?? 'open'}
+            onChange={v => set({ifExists: v === 'another' ? 'another' : undefined})}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
 function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
   const set = (k: string, v: any) => update(c => void ((c.zones[i] as any)[k] = v));
   const link = zone.link;
+  const tap = calendarTap(zone);
   const linkText = !link
-    ? 'Nothing (the calendar is just for reading)'
+    ? 'No shortcut chosen yet'
     : link.kind === 'app'
       ? `▦ ${link.label || link.component} (app)`
       : `${link.kind === 'folder' ? '📁' : fileKindGlyph(link.path)} ${link.label || basename(link.path)}`;
@@ -1704,8 +2445,52 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
             );
           })}
         </View>
-        <Text style={ui.subLabel}>Tapping the calendar opens</Text>
-        <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>
+        <Text style={ui.wizStepTag}>Notes from the calendar</Text>
+        <Text style={[ui.itemText, {marginBottom: 2}]}>
+          Tap a day, a week number or the month name to open its note. When it has none yet, one is made with the
+          settings below. A dot shows the days, weeks and months that have a note.
+        </Text>
+        {(['day', 'week', 'month'] as const).map(period => {
+          const key = PERIOD_KEY[period];
+          const on = period === 'day' ? tap === 'daily' : !!zone[key];
+          return (
+            <View key={period}>
+              <Text style={ui.subLabel}>{PERIOD_LABEL[period]}</Text>
+              <Seg
+                options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'On'}]}
+                value={on ? 'on' : 'off'}
+                onChange={v =>
+                  update(c => {
+                    const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
+                    if (period === 'day') {
+                      // Off keeps the daily settings for next time.
+                      z.tap = v === 'on' ? 'daily' : z.link ? 'link' : 'none';
+                      if (v === 'on' && !z.daily) z.daily = {...DAILY_DEFAULT};
+                    } else if (v === 'on') z[key] = {...PERIOD_DEFAULT[period]};
+                    else delete z[key];
+                  })
+                }
+              />
+              {on && <PeriodNotesEditor i={i} zone={zone} update={update} openModal={openModal} period={period} />}
+            </View>
+          );
+        })}
+        {tap !== 'daily' && (
+          <View>
+            <Text style={ui.wizStepTag}>Tap on the days</Text>
+            <Text style={[ui.itemText, {marginBottom: 2}]}>With daily notes off, a tap on the days can open a shortcut.</Text>
+            <Seg
+              options={[
+                {v: 'none', label: 'Nothing'},
+                {v: 'link', label: 'Open a shortcut'},
+              ]}
+              value={tap}
+              onChange={v => set('tap', v as CalendarTap)}
+            />
+          </View>
+        )}
+        {tap === 'link' && <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>}
+        {tap === 'link' && (
         <View style={ui.row}>
           <Btn small label="📅 Calendar app" onPress={() => set('link', {kind: 'app', label: CALENDAR_APP.label, component: CALENDAR_APP.component})} />
           <Btn
@@ -1727,15 +2512,17 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
               })
             }
           />
-          {link && <Btn small label="✕ Nothing" onPress={() => update(c => void delete (c.zones[i] as any).link)} />}
         </View>
+        )}
       </View>
       <View style={[ui.clockPreview, {minWidth: 260}]}>
         <Text style={[ui.subLabel, {marginTop: 0}]}>Preview</Text>
         <View style={{width: 250}}>
           <MonthView
             weekStart={zone.weekStart ?? 'auto'}
-            weekNum={zone.weekNum ?? 'off'}
+            weekNum={zone.weekly && (zone.weekNum ?? 'off') === 'off' ? 'iso' : zone.weekNum ?? 'off'}
+            onWeek={zone.weekly ? () => {} : undefined}
+            onMonthName={zone.monthly ? () => {} : undefined}
             locale={zone.locale}
             dayNames={zone.dayNames ?? 'letter'}
             today={zone.today ?? 'fill'}

@@ -5,13 +5,20 @@
 SuperDashboard adds a floating **house bubble** (and a toolbar button) to your Supernote. One tap opens
 a **dashboard you compose yourself** from **modules**: shortcuts, a file browser, search (names,
 keywords and note headings), a Contents outline of the note you're in, recent files, stars, keywords, a
-clock, a calendar, a calculator, device status, app launchers, and Note Clips and To-dos (captured from notes, and from PDFs /
-EPUBs), plus your Supernote to-dos when you use the Relay app. Lay them out in 1, 2 or 3 columns, in
-the design and font you like. It runs **fully on-device and offline**: no account, no network.
+clock, a calendar with daily, weekly and monthly notes, a calculator, Quick create buttons for new
+notes, drawings and documents, device status, app launchers, and Note Clips and To-dos (captured from
+notes, and from PDFs / EPUBs), plus your Supernote to-dos when you use the Relay app. Lay them out in 1,
+2 or 3 columns, in the design, font, sizes and spacing you like. It runs **fully on-device and
+offline**: no account, no network.
 
 | A note page: a star, a clip, a to-do | The dashboard it builds |
 |---|---|
 | ![A source note page](docs/img/note-source.png) | ![The dashboard](docs/img/dashboard-hero2.png) |
+
+Another layout: Clock (in a MyStyle font), Calendar with daily, weekly and monthly notes, Recent,
+Calculator, Search, Quick create and more, in two columns with the Compact design and a pixel font.
+
+![A two-column dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
 ### Works with Relay
 
@@ -90,18 +97,29 @@ Open Settings from **⚙ Configuration** (or the toolbar button on first run). I
 
 The Look step is grouped into **collapsible cards** (tap a card's header to fold/unfold it).
 
-| Layout & theme | Text & font · Note capture · Scanning |
-|---|---|
-| ![Look: Layout & theme](docs/img/config-look.png) | ![Look: the other cards](docs/img/config-look-2.png) |
+| Layout, corners, lines, spacing | Designs, bubble, text size | Font, weights, note capture |
+|---|---|---|
+| ![Look: Layout & theme](docs/img/config-look.png) | ![Look: designs and text size](docs/img/config-look-designs.png) | ![Look: font and weights](docs/img/config-look-2.png) |
 
 - **Layout & theme**: **1 / 2 / 3** columns (each an independent vertical stack); **vertical flow**
   (Masonry = natural height, or Fixed height = a set height that scrolls inside — Short / Medium / Tall
   or an exact px value, set per block); **corners** (the design's own rounding, **Square**, or a
-  **Custom** radius set with − / ＋, applied to the block frames and the dashboard buttons); one of
+  **Custom** radius set with − / ＋, applied to the block frames and the dashboard buttons); **lines**
+  (**Thin**, **Normal** or **Bold** frames, title rules and button borders); **spacing** (space **between
+  blocks**, **between columns**, **inside blocks** and the **page margin**, each Default or a px value set
+  with − / ＋ in 4 px steps), and **list rows** (**Tight**, **Normal** or **Airy** space between the lines
+  of a list), to air out the layout or pack more in; one of
   **9 designs** (Ledger, Boxed, Airy, Grid black, Grid grey, Compact, Card, Minimal, Underline), previewed
   live on your own layout and corners; and the **bubble** On / Off.
-- **Text & font**: **text size** and an independent **heading size** (S / M / L / XL); the **font**
-  (System default, or any `.ttf` / `.otf` you drop into `MyStyle/fonts`); **block icons** show/hide.
+- **Text & font**: **text size** and an independent **heading size**: S / M / L / XL, or your own
+  size in px (type it, or − / ＋ by 1 px; text 8-48 px, titles 8-40 px; a letter goes back to the
+  presets). The text size is the size of list rows; the title size is that of most designs (Boxed and
+  Card titles are 1 px bigger, Ledger ones 1 px smaller). The **font**
+  (System default, or any `.ttf` / `.otf` you drop into `MyStyle/fonts`); **text weight** (Light /
+  Normal / Medium / Bold, for the list text); **title weight** (the design's own, or one of the four);
+  **title alignment** (Left / Centred); **block icons** show/hide. The Supernote's own font has the
+  four weights. A MyStyle font has one: Medium and Bold draw it thicker, Light changes nothing (drop
+  the font's Light file into `MyStyle/fonts` and choose it instead).
 - **Note capture**: defaults for Clips & To-dos (the on-note **frame**, the **↩ source** link, and
   **Handwriting / OCR text** with its pasted-text size & font). See the Note Clips and To-do modules.
 - **Scanning**: how often Stars/Keywords rescan (On open / Stale > 6h / Stale > 24h / Manual).
@@ -209,7 +227,8 @@ the whole library by hand (Search or Contents configuration):
 ### 4.5 🗒 Recent
 
 **What it does:** your recent notes and documents, newest first, including those on an SD card.
-**How to configure:** count **4 / 8 / 12 / 16 / 20**; Layout List / Grid / Inline.
+**How to configure:** Show **All / Notes / Documents**; count **4 / 8 / 12 / 16 / 20**; Layout List / Grid / Inline.
+You can add several Recent blocks, for example one showing Notes and another showing Documents.
 **Good to know:** on Chauvet 3.29.43 / 2.26.40+ the system's recently-opened list is outside the plugin's
 sandbox, so Recent combines files you **modified** with files you had **open behind the dashboard**. A
 file you only looked at, without opening the dashboard over it, doesn't show up.
@@ -249,7 +268,10 @@ all" clears the filter. When grouped by note, **Notebooks** can start expanded o
 **What it does:** time, date, week number and extra time zones, in a choice of faces.
 **How to configure:** Style (Large / Compact / Weekday / Jumbo / Digital 7-segment / Stamp); 24- or
 12-hour; Date Show/Hide; Week number Off / ISO (Mon) / US (Sun); Region format (date order & names);
-**＋ add time zone** (label + offset with - / +, ½ adds 30 min; up to 6). A live preview is shown.
+**＋ add time zone** (label + offset with - / +, ½ adds 30 min; up to 6). **Font**: the dashboard's,
+or any MyStyle font, for this clock only; **Time weight**: Light / Normal / Medium / Bold (Bold by
+default). The Digital style keeps its 7-segment time; font and weight then apply to the date. A live
+preview is shown.
 
 | The Clock block | Its configuration |
 |---|---|
@@ -327,11 +349,11 @@ toolbar:
 **How to capture (notes):** lasso a task and tap **"Dashboard To-do"** (the second lasso button).
 **How to capture (PDFs / EPUBs):** same as clips, filed as a task: lasso an annotation, or select
 printed text, and tap **"Dashboard To-do"**.
-**How to configure:** Open / Done tabs, **"↻ Check notes"** (pull a hand-drawn check from the open
-note) and **"🗑 Clear done"**. Layout, Thumbnail size, Sort, Display and the folder / label filters work
+**How to configure:** Open / Done tabs, **"↻ Check ticked to-dos"** (pull the checks you drew by hand,
+from every note) and **"🗑 Clear done"**. Layout, Thumbnail size, Sort, Display and the folder / label filters work
 like Clips.
 **Good to know:** on a **note**, tick it in the dashboard to draw the check on the note; or tick it **by
-hand** on the note and it shows as done here after **↻ Check notes** (un-checking is done from the
+hand** on the note and it shows as done here after **↻ Check ticked to-dos** (un-checking is done from the
 dashboard). You can **move** a marked to-do anywhere, even to another page or note: the plugin finds it
 again by its **#N**. On a **PDF / EPUB** a to-do is **dashboard-only**: nothing is drawn on the document
 and there's no live sync (the on-page tick-box + "#N" handle is a notes-only feature), so just tick it
@@ -381,20 +403,48 @@ collaboration:
 ### 4.14 📅 Calendar
 
 **What it does:** this month at a glance: today marked, weekends greyed, optional week numbers. **◀ ▶**
-browse the months; tap the month name to come back to today. The calendar always shows 6 weeks, so the
-block keeps the same height every month.
+browse the months; tap the month name to come back to today (with monthly notes on, the **↺** next to
+it does). The calendar always shows 6 weeks, so the block keeps the same height every month. It can
+also open, or make, a note for each day, week or month.
 **How to configure:**
 - **Week starts on** Auto (from the region), Monday, Sunday or Saturday.
 - **Week numbers** Off / ISO (Europe) / US. ISO numbers stay right even with a Sunday start.
 - **Day names** one letter or short name; **Today** filled, circle or underlined; **Weekends** grey or
   not; **Days of the previous / next month** shown in grey or hidden.
 - **Region format** sets the month and day names (and the "Auto" week start).
-- **Tapping the calendar opens**: the Supernote **Calendar app**, **another app**, **a note or a
-  folder** (for a planner or journal), or nothing.
+- **Notes from the calendar**: three switches, each **Off** / **On** with its own settings: **Daily
+  notes (tap a day)**, **Weekly notes (tap a week number)**, **Monthly notes (tap the month name)**.
+- **Tap on the days** (with daily notes off): **Nothing** or **Open a shortcut** (the Supernote
+  **Calendar app**, **another app**, **a note or a folder**, for a planner or journal).
+- **Daily notes**: tap a day to open its note. A day without a note gets a new one right away, no
+  question asked. Days that already have a note show a dot. A daily note has the same
+  settings as a Quick create note (see 4.16): **folder** (`Note/Daily` by default), optionally **a
+  folder per month** (`Note/Daily/2026_12`), **name**, **template**, **handwriting recognition** and
+  **orientation**. The note is found again by its name, so the name is built from the day only:
+  `{date}` (the default), `{day}`, `{week}`, `{yyyy}`, `{mm}`, `{dd}`, `{folder}`, not `{stamp}` or
+  `{time}`. Changing the name, or renaming a note, doesn't rename anything, so those notes aren't
+  found any more. The same goes for the place: a day's note is only looked for where a new one would
+  go, so after changing the folder or **a folder per month**, the notes made before lose their dot
+  (move them to the new place to see them again). Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
+  14-12-2026 is `{dd}-{mm}-{yyyy}`.
+- **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): they work like daily notes, each with its own
+  settings: a week or month without a note gets one right away, and a dot shows the ones that have
+  a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}` (2026-W50), and `Note/Monthly`, named
+  `{yyyy}-{mm}` (2026-12). Weekly notes can go in **a folder per month** or **a folder per year**
+  (`Note/Weekly/2026`, the year of the week's Thursday, like `{yyyy}`); monthly notes in **a folder
+  per year** (`Note/Monthly/2026`). A week counts as its Thursday, so
+  `{week}` is its ISO number and `{yyyy}` its ISO year (30 Dec 2024 is in 2025-W01); `{date}` is
+  that Thursday. A month counts as its 1st. With weekly notes on, the week numbers show even when
+  **Week numbers** is Off (ISO numbers then). With monthly notes on, the month name no longer jumps
+  back to this month: tap the **↺** next to it.
 
-| The Calendar block | Its configuration |
+| The Calendar block: dots under the days, weeks (49, 50) and month (December) that have a note | Its configuration |
 |---|---|
 | ![Calendar module](docs/img/mod-calendar.png) | ![Calendar config](docs/img/calendar-config.png) |
+
+| Daily notes: folder, name, template… | Weekly notes, with the template list open |
+|---|---|
+| ![Calendar daily notes settings](docs/img/calendar-notes.png) | ![Calendar weekly notes settings](docs/img/calendar-weekly.png) |
 
 ### 4.15 🧮 Calculator
 
@@ -414,7 +464,60 @@ not PDFs.
 |---|---|
 | ![Calculator module](docs/img/mod-calc.png) | ![Calculator config](docs/img/calc-config.png) |
 
-### 4.16 ▭ Empty
+### 4.16 ✚ Quick create
+
+**What it does:** big buttons that each make a new **note**, **Atelier drawing** or **typed document**
+(`.docx`) in its own folder, named the way you choose: a "Daily", a "Meeting", a "Sketch"…
+**How to use it:** tap a button. For a note or a document, a small window shows the proposed **name**
+(change it if you like) and the **folder** (**Change folder** picks another one, for this file only);
+then **Create**. The Notes app (or the document editor) opens on the new file. For a drawing, Atelier's
+own "new drawing" screen opens in the folder: Atelier asks for the name and the canvas size.
+**How to configure:** **Layout** Icons (big tiles, the default), List or Inline. **＋ Note**,
+**＋ Drawing** and **＋ Document** add a button; **🔧** sets it up, **▲ ▼** move it, **✕** removes it.
+Each button has:
+- a **Label** and an **Icon** (or none);
+- what it **Makes**: note, Atelier drawing or document;
+- its **Folder**, and optionally **a folder per month** (`…/Meetings/2026_12`), made when needed;
+- for a note or a document, its **Name**, with tags filled in when you tap:
+
+| Tag | Gives | Example |
+|---|---|---|
+| `{stamp}` | the Supernote's own default name (the default) | 20261211_220039 |
+| `{date}` | year-month-day | 2026-12-11 |
+| `{time}` | hours and minutes | 2200 |
+| `{day}` | short weekday, in the device's language | Fri |
+| `{week}` | ISO week number | W50 |
+| `{yyyy}` `{mm}` `{dd}` | year, month, day apart | 2026 · 12 · 11 |
+| `{folder}` | the button's folder name (not the month folder) | Meetings management |
+
+- for a note: its **template** (a Supernote one or one of your own images in MyStyle),
+  **handwriting recognition** (off or real-time) and **orientation**;
+- **On tap**: confirm the name and folder first, or create right away;
+- **If the name is already taken**: open that file (handy for one note a day, named `{date}`) or make
+  another, "name (2)".
+
+| The Quick create block | Its configuration |
+|---|---|
+| ![Quick create module](docs/img/mod-quick.png) | ![Quick create config](docs/img/quick-config.png) |
+
+A button's settings (🔧): label, icon (**Change…** opens 71 icons by theme), what it makes, folder,
+name, template, recognition, orientation, on tap, if the name is taken:
+
+![A Quick create button's settings](docs/img/quick-button.png)
+
+A tap shows the name and the folder before creating (unless the button is set to create right away):
+
+![Quick create: the name and folder before Create](docs/img/quick-confirm.png)
+
+**Change…** next to the icon opens 71 icons, by theme:
+
+![Quick create: choosing an icon](docs/img/quick-icons.png)
+
+**Good to know:** the block reads nothing until you tap it. Characters a file name can't hold
+(`/ \ : * ? " < > |`) become `_`. Note and document creation come from
+[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
+
+### 4.17 ▭ Empty
 
 **What it does:** a blank block that reserves vertical space, pushes the blocks below it down, and
 lines the columns up with one another.
@@ -487,7 +590,8 @@ and are cleaned up automatically.
   change its font size or margins, so the **↩ source** link may land near, not exactly on, the original
   spot. PDF and note backlinks are stable (a note's even survives page reordering, via its page id).
 - **To-dos (notes)**: checking is two-way, but **un-checking is done from the dashboard** (a hand-drawn
-  check is picked up on **↻ Check notes** / **Refresh all**, for the note you have open, and replaced with
+  check is picked up on **↻ Check ticked to-dos** (every note) or **Refresh all** (the note you have
+  open), and replaced with
   the plugin's own tick so it can be cleared).
 - **Contents / title search** are OCR-based and cached: a heading appears once its page has been read;
   handwriting OCR can occasionally misread one.

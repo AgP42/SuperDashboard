@@ -8,6 +8,7 @@
 import {NativeModules} from 'react-native';
 
 import {AppItem} from './apps';
+import {LEGACY_DAILY_NAMES, TIME_TAGS} from './dates';
 import type {WeekNum} from './dates';
 import {setPerfEnabled} from './perf';
 
@@ -34,6 +35,10 @@ export type ShortcutItem =
 
 export type {AppItem};
 
+/** Recent block: which files it lists (one block for notes, another for
+ *  documents, is the intended use). */
+export type RecentShow = 'all' | 'notes' | 'docs';
+
 /** Keyword zone rendering styles. */
 export type KeywordDisplay = 'list' | 'inline' | 'byfolder';
 
@@ -53,6 +58,77 @@ export type WeekStart = 'auto' | 'mon' | 'sun' | 'sat';
 
 /** What tapping the Calendar block opens: nothing, an app, or a note/folder (a shortcut). */
 export type CalendarLink = ShortcutItem | {kind: 'app'; label: string; component: string};
+
+/** What a tap on the Calendar block does: nothing, open its `link`, or open /
+ *  create the note of the day tapped ("Daily notes"). */
+export type CalendarTap = 'none' | 'link' | 'daily';
+
+/** How a new note is made: shared by the calendar's daily notes and Quick
+ *  create, with one editor and one creation path (create.ts). */
+export interface NoteOptions {
+  folder: string;
+  /** Put the file in a month sub-folder of `folder` (`2026_12`). */
+  byMonth?: boolean;
+  /** Put the file in a year sub-folder of `folder` (`2026`); monthly notes. */
+  byYear?: boolean;
+  /** Name format with {stamp} {date} {time} {day} {week} {yyyy} {mm} {dd} {folder}. */
+  name: string;
+  /** Template of a new note: a Supernote style name, or a template image path. */
+  template?: string;
+  /** Real-time handwriting recognition. */
+  recognition?: boolean;
+  landscape?: boolean;
+}
+
+/** Daily notes (Calendar): a day's note is found again by its name, so the name
+ *  uses only the day's tags (no {stamp} / {time}). */
+export type DailyNotes = NoteOptions;
+export const DAILY_DEFAULT_FOLDER = '/storage/emulated/0/Note/Daily';
+export const DAILY_DEFAULT: DailyNotes = {folder: DAILY_DEFAULT_FOLDER, name: '{date}'};
+/** Weekly notes (tap a week number) and monthly notes (tap the month name):
+ *  the same options, found again by name the same way. */
+export const WEEKLY_DEFAULT: NoteOptions = {folder: '/storage/emulated/0/Note/Weekly', name: '{yyyy}-{week}'};
+export const MONTHLY_DEFAULT: NoteOptions = {folder: '/storage/emulated/0/Note/Monthly', name: '{yyyy}-{mm}'};
+/** The calendar's note kinds: one per day, per week, per month. */
+export type NotePeriod = 'day' | 'week' | 'month';
+
+/** What a Quick create button makes: a notebook, an Atelier drawing, a typed document. */
+export type CreateKind = 'note' | 'drawing' | 'doc';
+
+/** One Quick create button. Atelier asks for a drawing's own name and canvas
+ *  size, so `name`, `ask` and `ifExists` only apply to notes and documents, and
+ *  `template`, `recognition`, `landscape` to notes only. */
+export interface CreatePreset extends NoteOptions {
+  label: string;
+  /** A symbol shown on the button ('' = none). */
+  icon: string;
+  kind: CreateKind;
+  /** Show the confirmation (name + folder) before creating. Default true. */
+  ask?: boolean;
+  /** When the name is taken: open that file, or make "name (2)". Default 'open'. */
+  ifExists?: 'open' | 'another';
+}
+
+/** Layout of a Quick create block's buttons. */
+export type CreateDisplay = 'icons' | 'list' | 'inline';
+
+export const CREATE_FOLDERS: Record<CreateKind, string> = {
+  note: '/storage/emulated/0/Note',
+  drawing: '/storage/emulated/0/Note',
+  doc: '/storage/emulated/0/Document',
+};
+export const CREATE_LABELS: Record<CreateKind, string> = {note: 'New note', drawing: 'New drawing', doc: 'New document'};
+export const CREATE_ICONS: Record<CreateKind, string> = {note: '✎', drawing: '✿', doc: '▤'};
+
+/** A fresh preset of `kind`, named like the Supernote's own new files. */
+export function newPreset(kind: CreateKind): CreatePreset {
+  return {label: CREATE_LABELS[kind], icon: CREATE_ICONS[kind], kind, folder: CREATE_FOLDERS[kind], name: '{stamp}'};
+}
+
+/** The tap mode in force: an explicit `tap`, else the pre-2.5.1 behaviour (the link if any). */
+export function calendarTap(z: {tap?: CalendarTap; link?: CalendarLink}): CalendarTap {
+  return z.tap ?? (z.link ? 'link' : 'none');
+}
 
 /** An extra clock face: a label + a whole/half-hour offset from the device's
  *  local time (the user dials it in with +/- buttons). */
@@ -101,6 +177,7 @@ export const ZONE_ICONS: Record<string, string> = {
   relay: '⇄',
   calendar: '📅',
   calc: '🧮',
+  quick: '✚',
   spacer: '▢',
 };
 
@@ -123,6 +200,7 @@ export const ZONE_LABELS: Record<string, string> = {
   relay: 'Relay tasks',
   calendar: 'Calendar',
   calc: 'Calculator',
+  quick: 'Quick create',
   spacer: 'Empty',
 };
 
@@ -157,8 +235,21 @@ export type Zone = ZoneCommon &
         notesFolded?: boolean;
       }
     | {type: 'apps'; title?: string; apps: AppItem[]; display?: ItemDisplay}
-    | {type: 'recent'; title?: string; count?: number; display?: ItemDisplay}
-    | {type: 'clock'; title?: string; style?: ClockStyle; hour24?: boolean; locale?: string; showDate?: boolean; weekNum?: WeekNum; extras?: ClockExtra[]}
+    | {type: 'recent'; title?: string; count?: number; display?: ItemDisplay; show?: RecentShow}
+    | {
+        type: 'clock';
+        title?: string;
+        style?: ClockStyle;
+        hour24?: boolean;
+        locale?: string;
+        showDate?: boolean;
+        weekNum?: WeekNum;
+        extras?: ClockExtra[];
+        /** A MyStyle font for the clock; undefined = the dashboard's font. */
+        font?: string;
+        /** Weight of the time; undefined = bold. */
+        weight?: FontWeight;
+      }
     | {type: 'search'; title?: string; folders?: string[]; searchTitles?: boolean; searchSd?: boolean}
     | {type: 'status'; title?: string; battery?: boolean; storage?: boolean; stats?: boolean}
     | {type: 'nav'; title?: string; root?: string}
@@ -181,8 +272,16 @@ export type Zone = ZoneCommon &
         weekendGrey?: boolean;
         /** Show the neighbouring months' days in grey (else blank). */
         otherMonths?: boolean;
-        /** Opened when the calendar is tapped; absent = tapping does nothing. */
+        /** Opened when the calendar is tapped (tap mode 'link'). */
         link?: CalendarLink;
+        /** Tap mode; absent = 'link' when a link is set, else 'none'. */
+        tap?: CalendarTap;
+        /** Settings of the 'daily' tap mode. */
+        daily?: DailyNotes;
+        /** Weekly notes: a tap on a week number opens / creates its note. Absent = off. */
+        weekly?: NoteOptions;
+        /** Monthly notes: a tap on the month name opens / creates its note. Absent = off. */
+        monthly?: NoteOptions;
       }
     | {
         type: 'calc';
@@ -190,6 +289,7 @@ export type Zone = ZoneCommon &
         /** Decimal separator: 'auto' follows the device region. */
         decimal?: 'auto' | 'comma' | 'dot';
       }
+    | {type: 'quick'; title?: string; presets: CreatePreset[]; display?: CreateDisplay}
     | {type: 'spacer'; title?: string}
   );
 
@@ -227,6 +327,25 @@ export const MAX_BLOCK_PX = 3000;
 /** Largest custom corner radius (px) for block frames / dashboard buttons. */
 export const MAX_CORNER = 30;
 
+/** Look → Spacing: the space between blocks (undefined = the design's own), between
+ *  columns, and around the page (undefined = SPACING_DEFAULTS). */
+export interface Spacing {
+  blocks?: number;
+  columns?: number;
+  page?: number;
+  /** Space inside a block, around its content (undefined = the design's own). */
+  inner?: number;
+}
+
+/** Look → Lines: weight of frames, rules and button borders. */
+export type LineWeight = 'thin' | 'normal' | 'bold';
+export const LINE_FACTOR: Record<LineWeight, number> = {thin: 0.5, normal: 1, bold: 2};
+/** Look → List rows: space between the rows of a list. */
+export type RowSpacing = 'tight' | 'normal' | 'airy';
+export const ROW_FACTOR: Record<RowSpacing, number> = {tight: 0.4, normal: 1, airy: 1.8};
+export const SPACING_DEFAULTS = {columns: 8, page: 14};
+export const MAX_SPACING = 80;
+
 /** A block slot's height in px: the custom `hpx` when set and sane, else the
  *  S/M/L preset. Single source for the dashboard (fixed blocks + spacers). */
 export function blockHeightPx(z: ZoneCommon): number {
@@ -235,8 +354,31 @@ export function blockHeightPx(z: ZoneCommon): number {
   return BLOCK_HEIGHTS[z.h ?? 'M'];
 }
 
+/** Font weights offered (the Supernote's Roboto has Light, Regular, Medium and
+ *  Bold; a MyStyle font has one weight: bold is drawn thicker, light can't be). */
+export type FontWeight = 'light' | 'normal' | 'medium' | 'bold';
+export const FONT_WEIGHTS: FontWeight[] = ['light', 'normal', 'medium', 'bold'];
+export const FONT_WEIGHT: Record<FontWeight, '300' | '400' | '500' | '700'> = {light: '300', normal: '400', medium: '500', bold: '700'};
+const isWeight = (v: any): v is FontWeight => FONT_WEIGHTS.includes(v);
+
 /** Dashboard text size (also enlarges tap targets). */
 export type TextScale = 'S' | 'M' | 'L' | 'XL';
+/** What S / M / L / XL multiply the base sizes by. */
+export const TEXT_SCALE: Record<TextScale, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
+/** Base sizes (px at scale 1): list text, and block titles (12 in most designs;
+ *  the boxed and card titles are 1 px bigger, the ledger ones 1 px smaller). */
+export const TEXT_BASE_PX = 14;
+export const HEADING_BASE_PX = 12;
+export const TEXT_PX_RANGE = [8, 48] as const;
+export const HEADING_PX_RANGE = [8, 40] as const;
+
+/** The text scale in force: a typed px size, else the S / M / L / XL choice. */
+export function textScaleOf(c: {textScale?: TextScale; textPx?: number} | null | undefined): number {
+  return c?.textPx ? c.textPx / TEXT_BASE_PX : TEXT_SCALE[c?.textScale ?? 'L'] ?? 1.4;
+}
+export function headingScaleOf(c: {headingScale?: TextScale; headingPx?: number} | null | undefined): number {
+  return c?.headingPx ? c.headingPx / HEADING_BASE_PX : TEXT_SCALE[c?.headingScale ?? 'S'] ?? 1;
+}
 
 export interface DashboardConfig {
   bubble: {mode: BubbleMode};
@@ -246,13 +388,28 @@ export interface DashboardConfig {
   textScale: TextScale;
   /** Zone-title size, independent from the content text ('S' = the historical look). */
   headingScale: TextScale;
+  /** Text size typed in px (list text); overrides textScale. */
+  textPx?: number;
+  /** Block title size typed in px; overrides headingScale. */
+  headingPx?: number;
   /** A MyStyle/fonts .ttf/.otf path to use for dashboard text; '' / undefined = system default. */
   font?: string;
+  /** Weight of the list text; undefined = normal. */
+  textWeight?: FontWeight;
+  /** Weight of block titles; undefined = the design's own. */
+  titleWeight?: FontWeight;
+  /** Block titles centred; undefined = left (the design's own). */
+  titleAlign?: 'center';
   /** Show each block's type icon on its dashboard title. */
   showIcons?: boolean;
   /** Corner radius (px) of block frames and dashboard buttons, 0 = square.
    *  undefined = the design's own rounding. */
   corners?: number;
+  /** Air in the layout (px); a field left out keeps the default. */
+  spacing?: Spacing;
+  /** Undefined = normal. */
+  lines?: LineWeight;
+  rows?: RowSpacing;
   /** Rectangle drawn on the note around a lassoed clip (off by default). */
   clipFrame?: ClipFrame;
   /** Capture clips as handwriting (image, default) or OCR them to text. */
@@ -365,7 +522,7 @@ function normalizeLayout(raw: any): LayoutConfig {
 }
 
 /** Shallow validation so a malformed field can't crash the dashboard. */
-function normalize(raw: any): DashboardConfig {
+export function normalize(raw: any): DashboardConfig {
   // Fallbacks come from DEFAULT_CONFIG so each default has one owner.
   // Only 'off' or 'icon' now; fold the retired 'label'/'hint' (and anything else) into 'icon'.
   const mode: BubbleMode = raw?.bubble?.mode === 'off' ? 'off' : 'icon';
@@ -419,11 +576,25 @@ function normalize(raw: any): DashboardConfig {
   const corners: number | undefined =
     typeof raw?.corners === 'number' && isFinite(raw.corners) ? Math.max(0, Math.min(MAX_CORNER, Math.round(raw.corners))) : undefined;
 
-  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
+  const spacing: Spacing = {};
+  for (const k of ['blocks', 'columns', 'page', 'inner'] as const) {
+    const v = raw?.spacing?.[k];
+    if (typeof v === 'number' && isFinite(v)) spacing[k] = Math.max(0, Math.min(MAX_SPACING, Math.round(v)));
+  }
+  const px = (v: any, [lo, hi]: readonly [number, number]) =>
+    typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : undefined;
+  const textPx = px(raw?.textPx, TEXT_PX_RANGE);
+  const headingPx = px(raw?.headingPx, HEADING_PX_RANGE);
+  const textWeight = isWeight(raw?.textWeight) && raw.textWeight !== 'normal' ? raw.textWeight : undefined;
+  const titleWeight = isWeight(raw?.titleWeight) ? raw.titleWeight : undefined;
+  const titleAlign = raw?.titleAlign === 'center' ? 'center' : undefined;
+  const lines: LineWeight | undefined = raw?.lines === 'thin' || raw?.lines === 'bold' ? raw.lines : undefined;
+  const rows: RowSpacing | undefined = raw?.rows === 'tight' || raw?.rows === 'airy' ? raw.rows : undefined;
+  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, ...(textPx ? {textPx} : {}), ...(headingPx ? {headingPx} : {}), font, ...(textWeight ? {textWeight} : {}), ...(titleWeight ? {titleWeight} : {}), ...(titleAlign ? {titleAlign} : {}), showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
 }
 
 function isZone(z: any): z is Zone {
-  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'spacer'].includes(z.type);
+  return z && ['shortcuts', 'stars', 'keywords', 'apps', 'recent', 'clock', 'search', 'status', 'nav', 'clips', 'todo', 'toc', 'relay', 'calendar', 'calc', 'quick', 'spacer'].includes(z.type);
 }
 
 /** Guarantee a zone's required arrays/fields exist so a hand-edited config
@@ -441,7 +612,11 @@ function normalizeZone(z: any): Zone {
       return {...z, apps: arr(z.apps)};
     case 'recent':
       // Clamp to [1, RECENT_MAX]; fall back to RECENT_DEFAULT when unset.
-      return {...z, count: Math.min(RECENT_MAX, Math.max(1, typeof z.count === 'number' ? z.count : RECENT_DEFAULT))};
+      return {
+        ...z,
+        count: Math.min(RECENT_MAX, Math.max(1, typeof z.count === 'number' ? z.count : RECENT_DEFAULT)),
+        show: z.show === 'notes' || z.show === 'docs' ? z.show : undefined,
+      };
     case 'clock': {
       const extras: ClockExtra[] = Array.isArray(z.extras)
         ? z.extras
@@ -456,6 +631,8 @@ function normalizeZone(z: any): Zone {
         showDate: z.showDate !== false, // default: show the date
         weekNum: ['iso', 'us'].includes(z.weekNum) ? z.weekNum : 'off',
         extras,
+        ...(typeof z.font === 'string' && z.font ? {font: z.font} : {font: undefined}),
+        ...(isWeight(z.weight) && z.weight !== 'bold' ? {weight: z.weight} : {weight: undefined}),
       };
     }
     case 'search':
@@ -505,8 +682,23 @@ function normalizeZone(z: any): Zone {
       if (okLink) out.link = {...l, label: typeof l.label === 'string' ? l.label : ''};
       else delete out.link;
       if (out.link?.kind === 'note-page' && typeof out.link.page !== 'number') out.link.kind = 'note-last';
+      if (!['none', 'link', 'daily'].includes(z.tap)) delete out.tap;
+      if (z.daily && typeof z.daily === 'object') out.daily = normalizeDaily(z.daily);
+      else delete out.daily;
+      if (z.weekly && typeof z.weekly === 'object') out.weekly = normalizeDaily(z.weekly, WEEKLY_DEFAULT);
+      else delete out.weekly;
+      // Monthly notes go by year, not by month (a 2.5.11-2.5.15 "by month" becomes "by year").
+      if (z.monthly && typeof z.monthly === 'object')
+        out.monthly = normalizeDaily(z.monthly.byMonth ? {...z.monthly, byMonth: false, byYear: true} : z.monthly, MONTHLY_DEFAULT);
+      else delete out.monthly;
       return out;
     }
+    case 'quick':
+      return {
+        ...z,
+        display: ['list', 'inline'].includes(z.display) ? z.display : 'icons',
+        presets: arr(z.presets).filter((p: any) => p && typeof p === 'object').map(normalizePreset),
+      };
     case 'calc':
       return {...z, decimal: ['comma', 'dot'].includes(z.decimal) ? z.decimal : 'auto'};
     case 'spacer':
@@ -514,6 +706,49 @@ function normalizeZone(z: any): Zone {
     default:
       return z;
   }
+}
+
+/** The note options read from disk: every field checked, `folder` and `name`
+ *  falling back to the given defaults. Shared by daily notes and Quick create. */
+function normalizeNoteOptions(p: any, folder: string, name: string): NoteOptions {
+  const out: NoteOptions = {
+    folder: (typeof p.folder === 'string' && p.folder ? p.folder : folder).replace(/\/+$/, ''),
+    name: typeof p.name === 'string' && p.name.trim() ? p.name : name,
+  };
+  if (p.byMonth === true) out.byMonth = true;
+  else if (p.byYear === true) out.byYear = true;
+  if (typeof p.template === 'string' && p.template) out.template = p.template;
+  if (p.recognition === true) out.recognition = true;
+  if (p.landscape === true) out.landscape = true;
+  return out;
+}
+
+/** Daily notes: the 2.5.1-2.5.3 name choices (iso / iso-day / dmy) become their
+ *  name formats, so existing notes are still found; time tags are dropped. */
+function normalizeDaily(d: any, def: NoteOptions = DAILY_DEFAULT): DailyNotes {
+  const name = typeof d.name === 'string' ? LEGACY_DAILY_NAMES[d.name] ?? d.name : '';
+  return normalizeNoteOptions({...d, name: dayOnlyName(name, def.name)}, def.folder, def.name);
+}
+
+/** A daily-note name without the tags that change during the day. */
+export function dayOnlyName(name: string, fallback = '{date}'): string {
+  let n = name;
+  for (const t of TIME_TAGS) n = n.split(t).join('');
+  return n.replace(/\s+/g, ' ').trim() || fallback;
+}
+
+/** A Quick create button read from disk: every field checked, defaults filled in. */
+function normalizePreset(p: any): CreatePreset {
+  const kind: CreateKind = p.kind === 'drawing' || p.kind === 'doc' ? p.kind : 'note';
+  const out: CreatePreset = {
+    label: typeof p.label === 'string' ? p.label : CREATE_LABELS[kind],
+    icon: typeof p.icon === 'string' ? p.icon : CREATE_ICONS[kind],
+    kind,
+    ...normalizeNoteOptions(p, CREATE_FOLDERS[kind], '{stamp}'),
+  };
+  if (p.ask === false) out.ask = false;
+  if (p.ifExists === 'another') out.ifExists = 'another';
+  return out;
 }
 
 // ---- Named config profiles (save / reload; guards against accidental reset) --

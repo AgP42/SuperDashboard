@@ -44,7 +44,7 @@ export const HELP: Record<string, HelpEntry> = {
   recent: {
     title: 'Recent',
     what: 'Your recent notes and documents, newest first, including those on an SD card.',
-    how: 'Count: 4, 8, 12, 16 or 20. Layout: List, Grid (tiles) or Inline (wrapping chips).',
+    how: 'Show: All, Notes or Documents (add one Recent block for notes and another for documents if you like). Count: 4, 8, 12, 16 or 20. Layout: List, Grid (tiles) or Inline (wrapping chips).',
     good: 'On Chauvet 3.29.43 / 2.26.40+ the system’s recently-opened list is outside the plugin’s sandbox, so Recent combines files you modified with files you had open behind the dashboard.',
   },
   stars: {
@@ -62,7 +62,7 @@ export const HELP: Record<string, HelpEntry> = {
   clock: {
     title: 'Clock',
     what: 'Time, date, week number and extra time zones, in a choice of faces.',
-    how: 'Style: Large, Compact, Weekday, Jumbo, Digital (7-segment) or Stamp. Time format: 24- or 12-hour. Date: Show/Hide. Week number: Off, ISO (Mon) or US (Sun). Region format sets date order and names. "+ add time zone": label + offset with - / + (½ adds 30 min), up to 6.',
+    how: 'Style: Large, Compact, Weekday, Jumbo, Digital (7-segment) or Stamp. Time format: 24- or 12-hour. Date: Show/Hide. Week number: Off, ISO (Mon) or US (Sun). Region format sets date order and names. "+ add time zone": label + offset with - / + (½ adds 30 min), up to 6. Font: the dashboard\'s or a MyStyle font, for this clock only. Time weight: Light, Normal, Medium or Bold (the Digital style keeps its 7-segment time).',
     good: 'A live preview updates as you change the options.',
   },
   status: {
@@ -84,14 +84,20 @@ export const HELP: Record<string, HelpEntry> = {
   todo: {
     title: 'To-do',
     what: 'Tasks you lassoed with "Dashboard To-do"; each is marked on the note with a tick-box and a #N tag.',
-    how: 'Open / Done tabs, "↻ Check notes" (pull a hand-drawn check from the open note) and "Clear done". Layout, Thumbnail size, Sort, Display and the folder / label filters work like Clips.',
-    good: 'Tick in the dashboard to draw the check on the note; or tick it by hand on the note and it shows as done here after "↻ Check notes". Un-checking is done from the dashboard. You can also move a marked to-do around, even to another page or note: the plugin finds it again by its #N tag.',
+    how: 'Open / Done tabs, "↻ Check ticked to-dos" (pull the checks you drew by hand, from every note) and "Clear done". Layout, Thumbnail size, Sort, Display and the folder / label filters work like Clips.',
+    good: 'Tick in the dashboard to draw the check on the note; or tick it by hand on the note and it shows as done here after "↻ Check ticked to-dos". Un-checking is done from the dashboard. You can also move a marked to-do around, even to another page or note: the plugin finds it again by its #N tag.',
   },
   calendar: {
     title: 'Calendar',
     what: 'This month at a glance: today marked, weekends greyed, optional week numbers. ◀ ▶ browse the months; tap the month name to come back to today.',
-    how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. "Tapping the calendar opens": the Supernote Calendar app, another app, a note or a folder, or nothing.',
-    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start.',
+    how: 'Week starts on Auto (from the region), Monday, Sunday or Saturday. Week numbers: Off, ISO (Europe) or US. Day names: one letter or short name. Today: filled, circle or underlined. Weekends grey or not; previous/next month days shown or hidden. Region format sets the month and day names. Notes from the calendar: Daily notes (tap a day), Weekly notes (tap a week number) and Monthly notes (tap the month name), each On or Off with its own settings. A tap opens that day\'s, week\'s or month\'s note, or makes it right away; a dot shows the ones that have a note. Each is made with the same settings as a Quick create note: folder (optionally one sub-folder per month, such as 2026_12, or per year, 2026, for weekly and monthly notes), name built from the date ({date}, {day}, {week}, {yyyy}, {mm}, {dd}, {folder}), template, handwriting recognition and orientation. Defaults: Note/Daily {date}, Note/Weekly {yyyy}-{week}, Note/Monthly {yyyy}-{mm}. A week counts as its Thursday ({week} is its ISO number), a month as its 1st. With daily notes off, a tap on the days does nothing or opens a shortcut (the Supernote Calendar app, another app, a note or a folder).',
+    good: 'The calendar always shows 6 weeks, so the block keeps the same height every month. ISO week numbers stay right even with a Sunday start. Calendar notes are found by name: a dot marks the ones that exist; renaming a note, or changing the name, means it isn\'t found any more. That is why their name can\'t use {stamp} or {time}. They are also only looked for where a new one would go: after changing the folder or "a folder per month / year", the notes made before lose their dot until you move them. With Monthly notes on, the month name no longer goes back to this month: the ↺ next to it does.',
+  },
+  quick: {
+    title: 'Quick create',
+    what: 'Big buttons that each make a new note, Atelier drawing or typed document (.docx) in its own folder, named the way you choose: a "Daily", a "Meeting", a "Sketch"…',
+    how: 'Add a button with ＋ Note, ＋ Drawing or ＋ Document, then 🔧 to set it up: label, icon, folder (optionally one sub-folder per month, such as 2026_12) and name. The name can use {stamp} (20261211_220039, the Supernote\'s own default), {date} (2026-12-11), {time} (2200), {day} (Fri), {week} (W50), {yyyy} {mm} {dd} (2026 12 11) and {folder} (the folder\'s name). A note also has its template, handwriting recognition and orientation. A tap shows the name and folder: change either (Change folder), then Create; or set the button to create right away. Layout: Icons, List or Inline.',
+    good: 'A drawing opens Atelier\'s own "new drawing" screen in the folder: Atelier asks for the name and the canvas size. If the name is already taken, the button opens that file (handy for a note of the day) or makes "name (2)": your choice per button. The block reads nothing until you tap it.',
   },
   calc: {
     title: 'Calculator',

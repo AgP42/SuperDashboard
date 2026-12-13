@@ -5,7 +5,8 @@ import {StyleSheet, Text, TouchableOpacity} from 'react-native';
 import {Theme} from './config';
 
 /** Glyph for a file target (📕 pdf / 📄 note). */
-export const fileGlyph = (path: string) => (/\.pdf$/i.test(path) ? '📕' : /\.epub$/i.test(path) ? '📗' : '📄');
+export const fileGlyph = (path: string) =>
+  /\.pdf$/i.test(path) ? '📕' : /\.epub$/i.test(path) ? '📗' : /\.docx$/i.test(path) ? '📝' : '📄';
 
 /** A button that adopts the chosen design (border weight/colour), font and text
  *  size: used by the dashboard header and the in-card Refresh buttons so they
@@ -22,13 +23,65 @@ export function cornerRadius(): number | undefined {
   return cornerOverride;
 }
 
+// The user's space between blocks (config.spacing.blocks), overriding the design's
+// own margins; set alongside the corner radius, for the same reason.
+let blockGapOverride: number | undefined;
+export function setBlockGap(px: number | undefined): void {
+  blockGapOverride = px;
+}
+export function blockGap(): number | undefined {
+  return blockGapOverride;
+}
+
+// Look → Lines (a factor on every border width), Look → Spacing → inside blocks
+// (px), Look → List rows (a factor on row padding); set like the corner radius.
+let lineK = 1;
+let innerOverride: number | undefined;
+let rowK = 1;
+export function setLook(lines: number, inner: number | undefined, rows: number): void {
+  lineK = lines;
+  innerOverride = inner;
+  rowK = rows;
+}
+// Look → Text & font: block-title weight and alignment, set like the corner radius.
+let titleFx: {fontWeight?: any; flex?: number; textAlign?: 'center'} | null = null;
+export function setTitleLook(weight: string | undefined, center: boolean): void {
+  titleFx = weight || center ? {...(weight ? {fontWeight: weight} : {}), ...(center ? {flex: 1, textAlign: 'center' as const} : {})} : null;
+}
+export const titleLook = () => titleFx;
+
+/** Stable RN fontFamily name for a MyStyle font path (registered natively). */
+export function fontFamilyFor(path: string): string {
+  let h = 0;
+  for (let i = 0; i < path.length; i++) h = (h * 31 + path.charCodeAt(i)) | 0;
+  return 'udf' + (h >>> 0).toString(36);
+}
+
+export const lineFactor = () => lineK;
+export const innerPad = () => innerOverride;
+export const rowFactor = () => rowK;
+
+/** `style` with every border width times the Lines factor (never under a hairline). */
+export function weighLines(style: any): any {
+  if (lineK === 1 || !style) return style;
+  const flat: any = StyleSheet.flatten(style);
+  const out: any = {...flat};
+  for (const k of Object.keys(flat)) {
+    if (/^border(Top|Bottom|Left|Right)?Width$/.test(k) && typeof flat[k] === 'number' && flat[k] > 0) {
+      out[k] = Math.max(StyleSheet.hairlineWidth, flat[k] * lineK);
+    }
+  }
+  return out;
+}
+
 export function themedBtnStyle(theme: Theme, s: number, font?: string) {
   const line = theme === 'gridgray' ? '#888888' : '#000000';
   const border =
     theme === 'minimal' || theme === 'airy' ? 0 : theme === 'grid' || theme === 'gridgray' ? StyleSheet.hairlineWidth : 1.5;
   const radius = cornerOverride ?? (theme === 'card' ? 12 : theme === 'ledger' || theme === 'underline' ? 0 : 8);
+  const weighed = border > 0 ? Math.max(StyleSheet.hairlineWidth, border * lineK) : 0;
   const hs = Math.min(s, 1.35); // stay compact even at XL text size
-  return {line, radius, border, fontSize: 14 * hs, ff: font ? {fontFamily: font} : null};
+  return {line, radius, border: weighed, fontSize: 14 * hs, ff: font ? {fontFamily: font} : null};
 }
 
 export function ThemedButton({

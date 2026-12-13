@@ -3,10 +3,10 @@
  * A `theme` (ledger / boxed / airy) controls the visual shell via ZoneFrame;
  * the list bodies are shared. Stars & keywords use a per-session cache.
  */
-import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, Image, Modal, NativeModules, StyleSheet, Text, TextInput, ToastAndroid, TouchableOpacity, View} from 'react-native';
 
-import {blockHeightPx, KeywordDisplay, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
+import {blockHeightPx, calendarTap, DAILY_DEFAULT, FONT_WEIGHT, KeywordDisplay, NoteOptions, RECENT_DEFAULT, ScanSettings, Theme, Zone, ZONE_ICONS} from './config';
 import {openFile, openFileAtPage, openFolder, launchApp} from './open';
 import {deleteStarByIndex, LineImg, unwrap} from './starText';
 import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
@@ -14,12 +14,14 @@ import {readNoteToc, cachedToc, TocEntry} from './notetoc';
 import {loadRelay, RelayState, RelayTask, dueBucket, dueLabel, ageLabel, BUCKET_LABELS, DueBucket} from './relay';
 import {invalidateDirs, parentDir} from './dirlist';
 import {scanStars, scanKeywords, flushCurrentNote, forgetListings, noteTitle, parentFolder, recentModifiedFiles, KeywordHit} from './scanner';
-import {readRecent} from './recent';
+import {readRecentFor} from './recent';
 import {loadIndex, loadKeywords, loadTitles, loadStarredFiles, loadStats, buildIndex, runSearch, warmSearch, IndexData, IndexEntry, KwEntry, TitleHit} from './searchIndex';
 import {plog, timed} from './perf';
 import {ClockFace} from './clock';
 import {MonthView} from './calendarView';
+import {dailyKey, dailyNoteNames, openDailyNote} from './create';
 import {Calculator, deviceDecimal} from './calculator';
+import {QuickCreateButtons} from './quickcreate';
 import {Clip, listClips, deleteClip, setClipDone, setClipKind, reanchorClip, setClipLabels, allClipLabels, updateClipSource} from './clips';
 import {pasteClip} from './paste';
 import {resolveClipTarget, pageIdAt} from './notepage';
@@ -31,7 +33,7 @@ const {DashboardNative} = NativeModules;
 // open/leave chains.
 let clipOpening = false;
 import {getStars, setStars, getKeywords, setKeywords, formatScanTime, shouldAutoScan} from './scancache';
-import {cornerRadius, fileGlyph, ThemedButton, ui} from './ui';
+import {blockGap, cornerRadius, fileGlyph, fontFamilyFor, innerPad, rowFactor, ThemedButton, titleLook, ui, weighLines} from './ui';
 import {NoteFold, useNoteFold} from './notefold';
 
 /** Scaled style overrides for tappable text (bigger targets = fewer mis-taps). */
@@ -47,17 +49,18 @@ export interface TScale {
   head: object;
   app: object;
 }
-export function tscale(s: number, hs = 1, font?: string): TScale {
-  const ff = font ? {fontFamily: font} : {};
+/** `r`: Look → List rows, a factor on the space between list rows. */
+export function tscale(s: number, hs = 1, font?: string, r = 1, weight?: string): TScale {
+  const ff = {...(font ? {fontFamily: font} : {}), ...(weight ? {fontWeight: weight as any} : {})};
   return {
     s,
     hs,
     font,
-    item: {fontSize: 14 * s, paddingVertical: 6 * s, ...ff},
-    page: {fontSize: 13 * s, paddingVertical: 4 * s, ...ff},
+    item: {fontSize: 14 * s, paddingVertical: 6 * s * r, ...ff},
+    page: {fontSize: 13 * s, paddingVertical: 4 * s * r, ...ff},
     chip: {fontSize: 13 * s, paddingVertical: 4 * s, paddingHorizontal: 11 * s, ...ff},
-    head: {fontSize: 14 * s, marginTop: 6 * s, ...ff},
-    app: {fontSize: 14 * s, paddingVertical: 6 * s, paddingHorizontal: 12 * s, ...ff},
+    head: {fontSize: 14 * s, marginTop: 6 * s * r, ...ff},
+    app: {fontSize: 14 * s, paddingVertical: 6 * s * r, paddingHorizontal: 12 * s, ...ff},
   };
 }
 
@@ -81,6 +84,7 @@ const DEFAULT_TITLES: Partial<Record<Zone['type'], string>> = {
   toc: 'Contents',
   calendar: 'Calendar',
   calc: 'Calculator',
+  quick: 'Quick create',
 };
 function collapsedTitle(zone: Zone): string {
   return zoneTitle(zone.title, DEFAULT_TITLES[zone.type] ?? '');
@@ -162,6 +166,12 @@ export function ZoneView({
         return <CalendarZone zone={zone} theme={theme} ts={ts} nonce={nonce} />;
       case 'calc':
         return <CalcZone zone={zone} theme={theme} ts={ts} />;
+      case 'quick':
+        return (
+          <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Quick create')}>
+            <QuickCreateButtons presets={zone.presets} display={zone.display ?? 'icons'} s={ts.s} font={ts.font} />
+          </ZoneFrame>
+        );
       case 'spacer':
         return <View style={{height: blockHeightPx(zone)}} />;
     }
@@ -299,7 +309,7 @@ function SearchZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'searc
 function SearchRow({icon, label, sub, onPress, s, font}: {icon: string; label: string; sub?: string; onPress: () => void; s: number; font?: string}) {
   const ff = font ? {fontFamily: font} : null;
   return (
-    <TouchableOpacity style={ui.searchRow} onPress={onPress}>
+    <TouchableOpacity style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={onPress}>
       <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{icon}</Text>
       <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
         {label}
@@ -321,7 +331,7 @@ function FileGroup({label, items, s, font}: {label: string; items: IndexEntry[];
     <View style={ui.searchGroup}>
       <Text style={[ui.searchGroupLabel, {fontSize: 11 * s}]}>{label}</Text>
       {items.map((f, i) => (
-        <TouchableOpacity key={label + i} style={ui.searchRow} onPress={() => openFile(f.path, 0)}>
+        <TouchableOpacity key={label + i} style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={() => openFile(f.path, 0)}>
           <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{fileGlyph(f.path)}</Text>
           <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
             {f.name}
@@ -340,10 +350,11 @@ function ClockZone({zone, theme, ts}: {zone: Extract<Zone, {type: 'clock'}>; the
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Clock')}>
       <ClockFace
+        weight={FONT_WEIGHT[zone.weight ?? 'bold']}
         style={zone.style ?? 'large'}
         hour24={zone.hour24 !== false}
         s={ts.s}
-        font={ts.font}
+        font={zone.font ? fontFamilyFor(zone.font) : ts.font}
         locale={zone.locale}
         showDate={zone.showDate !== false}
         weekNum={zone.weekNum ?? 'off'}
@@ -359,13 +370,49 @@ function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link
   else if (l.kind === 'folder') openFolder(l.path);
   else openFile(l.path, l.kind === 'note-page' ? l.page : 0);
 }
+/** The calendar's day / week / month notes that exist (see dailyNoteNames):
+ *  one listing of the folder (shared cache), or by month the shown month's
+ *  folder and its neighbours'; nothing when that kind of note is off. */
+function useNoteNames(cfg: NoteOptions | null, shown: number, nonce?: number): Set<string> {
+  const [names, setNames] = useState<Set<string>>(() => new Set());
+  const sub = cfg?.byMonth ? 'month' : cfg?.byYear ? 'year' : '';
+  useEffect(() => {
+    if (!cfg) return;
+    const f = new Date(shown);
+    const months = sub ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
+    dailyNoteNames(cfg, months).then(setNames).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, cfg?.folder, cfg?.name, sub, sub ? shown : 0]);
+  return names;
+}
+
 function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'calendar'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const link = zone.link;
+  const tap = calendarTap(zone);
+  const daily = tap === 'daily' ? zone.daily ?? DAILY_DEFAULT : null;
+  const weekly = zone.weekly ?? null;
+  const monthly = zone.monthly ?? null;
+  const [shown, setShown] = useState<number>(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime());
+  const onMonth = useCallback((first: Date) => setShown(first.getTime()), []);
+  const days = useNoteNames(daily, shown, nonce);
+  const weeks = useNoteNames(weekly, shown, nonce);
+  const months = useNoteNames(monthly, shown, nonce);
+  const has = (cfg: NoteOptions | null, names: Set<string>) =>
+    cfg ? (d: Date) => names.has(dailyKey(d, cfg, zone.locale)) : undefined;
+  // Weekly notes need the week numbers: ISO ones when the block hides them.
+  const weekNum = weekly && (zone.weekNum ?? 'off') === 'off' ? 'iso' : zone.weekNum ?? 'off';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Calendar')}>
       <MonthView
+        onDay={daily ? d => void openDailyNote(d, daily, zone.locale, days) : undefined}
+        hasNote={has(daily, days)}
+        onWeek={weekly ? d => void openDailyNote(d, weekly, zone.locale, weeks, 'week') : undefined}
+        hasWeekNote={has(weekly, weeks)}
+        onMonthName={monthly ? d => void openDailyNote(d, monthly, zone.locale, months, 'month') : undefined}
+        hasMonthNote={has(monthly, months)}
+        onMonth={daily || weekly || monthly ? onMonth : undefined}
         weekStart={zone.weekStart ?? 'auto'}
-        weekNum={zone.weekNum ?? 'off'}
+        weekNum={weekNum}
         locale={zone.locale}
         dayNames={zone.dayNames ?? 'letter'}
         today={zone.today ?? 'fill'}
@@ -374,7 +421,7 @@ function CalendarZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'cal
         s={ts.s}
         font={ts.font}
         nonce={nonce}
-        onOpen={link ? () => openCalendarLink(link) : undefined}
+        onOpen={tap === 'link' && link ? () => openCalendarLink(link) : undefined}
       />
     </ZoneFrame>
   );
@@ -455,7 +502,7 @@ function NavZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'nav'}>; 
   const rel = dir === root ? '/' : dir.slice(root.length) || '/';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Files')}>
-      <View style={ui.searchRow}>
+      <View style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]}>
         <TouchableOpacity onPress={goUp} style={[ui.miniBtn, {marginLeft: 0, opacity: atRoot ? 0.4 : 1}]}>
           <Text style={ui.miniBtnText}>⬆</Text>
         </TouchableOpacity>
@@ -465,7 +512,7 @@ function NavZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'nav'}>; 
       </View>
       {sorted.length === 0 && <Text style={ui.empty}>empty folder</Text>}
       {sorted.map((e, i) => (
-        <TouchableOpacity key={i} style={ui.searchRow} onPress={() => (e.isDir ? setDir(e.path) : openFile(e.path, 0))}>
+        <TouchableOpacity key={i} style={[ui.searchRow, {paddingVertical: 6 * rowFactor()}]} onPress={() => (e.isDir ? setDir(e.path) : openFile(e.path, 0))}>
           <Text style={[ui.searchIcon, {fontSize: 15 * s}]}>{e.isDir ? '📁' : fileGlyph(e.path)}</Text>
           <Text style={[ui.searchName, {fontSize: 14 * s}, ff]} numberOfLines={1}>
             {e.name}
@@ -612,7 +659,7 @@ function ClipsZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type
           <View key={file}>
             <Text style={[ui.noteHead, ts.head]}>📄 {noteTitle(file)}</Text>
             {cs.map(c => (
-              <View key={c.id} style={{paddingVertical: 3}}>
+              <View key={c.id} style={{paddingVertical: 3 * rowFactor()}}>
                 <ClipCard c={c} ff={ff} textMode={textMode} repaint={repaint} collapsed={collapsedIds.has(c.id)} onToggleCollapse={() => toggleCollapse(c.id)} onEdit={setEditing} onDelete={del} onBridge={toTodo} />
               </View>
             ))}
@@ -655,28 +702,32 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
         repaintTimer.current = setTimeout(() => setRepaint(r => r + 1), 450);
       })
       .catch(() => {});
-  // Direction 2 (note → dashboard): pull hand-drawn checks on the OPEN note into the
-  // dashboard. MANUAL only (the ↻ on this block, or "Refresh all") — the hand-ink
-  // scan reads every stroke on the page, too costly to run on every open. It is:
+  // Direction 2 (note → dashboard): pull hand-drawn checks into the dashboard.
+  // MANUAL only — the hand-ink scan reads every stroke on the page, too costly to
+  // run on every open. It is:
   //  - ADDITIVE: marks a to-do done when a check is detected, NEVER auto-unchecks.
   //  - NORMALISING: a hand check is replaced by our own ✓, so a later dashboard
   //    untick can erase it (otherwise the to-do would keep re-checking itself).
-  //  - CURRENT NOTE ONLY: scans just the to-dos on the note being viewed.
+  //  - SCOPED: the "↻ Check ticked to-dos" button checks every open to-do, on any
+  //    note; "Refresh all" only those of the note being viewed (cheap).
   // flushCurrentNote here is safe: it only runs on an explicit refresh, not on open.
   const [syncing, setSyncing] = useState(false);
-  const syncFromNotes = async () => {
+  const syncFromNotes = async (allNotes: boolean) => {
     if (syncing) return;
     setSyncing(true);
     try {
       const cur = unwrap<string>(await PluginCommAPI.getCurrentFilePath().catch(() => '')) ?? '';
-      if (!cur) return;
+      if (!cur && !allNotes) return;
       const cs = await listClips();
-      const todos = cs.filter(c => c.kind === 'todo' && typeof c.markNum === 'number' && !c.done && c.sourcePath === cur);
+      const todos = cs.filter(
+        c => c.kind === 'todo' && typeof c.markNum === 'number' && !c.done && /\.note$/i.test(c.sourcePath) && (allNotes || c.sourcePath === cur),
+      );
       if (!todos.length) return;
-      await flushCurrentNote([]); // persist a just-drawn hand check to disk first
+      if (cur && todos.some(c => c.sourcePath === cur)) await flushCurrentNote([]); // persist a just-drawn hand check first
+      const curPage = cur ? unwrap<number>(await PluginCommAPI.getCurrentPageNum().catch(() => -1)) ?? -1 : -1;
       let changed = false;
       for (const c of todos) {
-        const r = await normalizeTodoMark(c, cur);
+        const r = await normalizeTodoMark(c, cur, curPage);
         if (r.found && r.ticked) {
           await setClipDone(c.id, true);
           changed = true;
@@ -693,7 +744,7 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
     reload();
     const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => {
       reload();
-      syncFromNotes(); // "Refresh all" includes the to-do note→dashboard pull
+      syncFromNotes(false); // "Refresh all" includes the pull, for the note being viewed
     });
     const sub2 = DeviceEventEmitter.addListener('dashboard_clips_changed', reload);
     return () => {
@@ -859,8 +910,8 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
             </TouchableOpacity>
           ))}
           <View style={{flex: 1}} />
-          <TouchableOpacity onPress={syncFromNotes} disabled={syncing}>
-            <Text style={[ui.clipClear, ff]}>{syncing ? '… syncing' : '↻ Check notes'}</Text>
+          <TouchableOpacity onPress={() => syncFromNotes(true)} disabled={syncing}>
+            <Text style={[ui.clipClear, ff]}>{syncing ? '… checking' : '↻ Check ticked to-dos'}</Text>
           </TouchableOpacity>
           {view === 'done' && doneCount > 0 && (
             <TouchableOpacity onPress={clearDone} style={{marginLeft: 12}}>
@@ -893,7 +944,7 @@ function TodoZone({zone, theme, ts, nonce, columns}: {zone: Extract<Zone, {type:
           <View key={file}>
             <Text style={[ui.noteHead, ts.head]}>📄 {noteTitle(file)}</Text>
             {cs.map(c => (
-              <View key={c.id} style={{paddingVertical: 3}}>
+              <View key={c.id} style={{paddingVertical: 3 * rowFactor()}}>
                 {card(c)}
               </View>
             ))}
@@ -1137,20 +1188,23 @@ function ClipLabelEditor({clip, font, onSave, onClose}: {clip: Clip; font?: stri
 // ---- Recent (reads the device's own recently-opened list) -----------------
 function RecentZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'recent'}>; theme: Theme; ts: TScale; nonce?: number}) {
   const [paths, setPaths] = useState<string[] | null>(null);
+  const show = zone.show ?? 'all';
   useEffect(() => {
-    timed('recent:load', readRecent, v => `${v.length} files`).then(setPaths);
+    timed(`recent:load:${show}`, () => readRecentFor(show), v => `${v.length} files`).then(setPaths);
     // re-read every time the dashboard is re-entered (nonce changes)
-  }, [nonce]);
+  }, [nonce, show]);
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => readRecent().then(setPaths));
+    const sub = DeviceEventEmitter.addListener('dashboard_refresh_all', () => readRecentFor(show).then(setPaths));
     return () => sub.remove();
-  }, []);
+  }, [show]);
   const items = (paths ?? []).slice(0, zone.count ?? RECENT_DEFAULT); // normalize() clamps count
   const display = zone.display ?? 'list';
   return (
     <ZoneFrame theme={theme} hs={ts.hs} font={ts.font} title={zoneTitle(zone.title, 'Recent')}>
       {paths === null && <Text style={ui.empty}>loading…</Text>}
-      {paths && items.length === 0 && <Text style={ui.empty}>No recent files.</Text>}
+      {paths && items.length === 0 && (
+        <Text style={ui.empty}>{show === 'notes' ? 'No recent notes.' : show === 'docs' ? 'No recent documents.' : 'No recent files.'}</Text>
+      )}
       <View style={display === 'list' ? undefined : ui.itemsWrap}>
         {items.map((p, i) => (
           <TouchableOpacity key={i} style={display === 'grid' ? ui.gridCell : undefined} onPress={() => openFile(p, 0)}>
@@ -1304,7 +1358,7 @@ function RelayZone({zone, theme, ts, nonce}: {zone: Extract<Zone, {type: 'relay'
     if (showList && t.list) bits.push(t.list);
     if (t.note) bits.push(`📝 ${t.note.name} p.${t.note.page}`);
     return (
-      <TouchableOpacity key={t.id} onPress={() => openNote(t)} disabled={!t.note} activeOpacity={0.6} style={{flexDirection: 'row', paddingVertical: 5}}>
+      <TouchableOpacity key={t.id} onPress={() => openNote(t)} disabled={!t.note} activeOpacity={0.6} style={{flexDirection: 'row', paddingVertical: 5 * rowFactor()}}>
         <Text style={{width: 22, fontSize: 15 * s, color: '#000000'}}>{t.done ? '☑' : '☐'}</Text>
         <View style={{flex: 1}}>
           <Text
@@ -1475,11 +1529,24 @@ function ZoneFrame({
   const sp = frameSpec(theme, hs, tf);
   const HeaderTag: any = collapsible ? TouchableOpacity : View;
   const r = cornerRadius(); // the user's corner radius, if set (Look → Corners)
+  const gap = blockGap(); // the user's space between blocks, if set (Look → Spacing)
+  // Look → Spacing → inside blocks: around the content of a framed design (on the
+  // card, whose frame pads its title too, the frame's own padding); above and
+  // below it on the frameless ones, so it doesn't step in from the title.
+  const inner = innerPad();
+  const framed = theme === 'boxed' || theme === 'grid' || theme === 'gridgray' || theme === 'card';
+  const body = inner === undefined ? sp.body : theme === 'card' ? null : framed ? {padding: inner} : {paddingVertical: inner};
   return (
-    <View style={r === undefined ? sp.frame : [sp.frame, {borderRadius: r}]}>
+    <View
+      style={[
+        weighLines(sp.frame),
+        r === undefined ? null : {borderRadius: r},
+        gap === undefined ? null : {marginTop: 0, marginBottom: gap},
+        inner !== undefined && theme === 'card' ? {padding: inner} : null,
+      ]}>
       {hasHead && (
-        <HeaderTag style={sp.header} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
-          <Text style={sp.label} numberOfLines={1}>
+        <HeaderTag style={weighLines(sp.header)} {...(collapsible ? {onPress: chrome.onToggle, activeOpacity: 0.6} : {})}>
+          <Text style={[sp.label, titleLook()]} numberOfLines={1}>
             {shownTitle}
           </Text>
           <View style={{flexDirection: 'row', alignItems: 'center'}}>
@@ -1494,7 +1561,7 @@ function ZoneFrame({
           </View>
         </HeaderTag>
       )}
-      {!collapsed && <View style={sp.body ?? undefined}>{children}</View>}
+      {!collapsed && <View style={body ?? undefined}>{children}</View>}
     </View>
   );
 }

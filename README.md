@@ -4,14 +4,16 @@ A configurable, always-available dashboard for Supernote e-ink devices. Its face
 **bubble** (the house logo) that floats over everything; tap it to open the dashboard, drag it to move
 it (or open it from the plugin's toolbar button). You compose the dashboard yourself from **modules**,
 in 1, 2 or 3 columns (any block can also span the full width, on top or at the bottom), in the design
-and font you like. It runs **fully on-device and offline**: no account, no network.
+and font you like, down to the text weight and the spacing. It runs **fully on-device and offline**:
+no account, no network.
 
 SuperDashboard has a sibling: **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)** by
 weedwhitesandwine, a lighter take built from this code, with ideas that come back here (2.4.2 includes
 two of its fixes). Go check it out!
 
-![The dashboard](docs/img/dashboard-hero2.png)
+![The dashboard](docs/img/dashboard-hero3.png)
 
+📄 **[Quick start guide](docs/SuperDashboard-quick-start.pdf)** (5 pages, PDF) ·
 📖 **[User Guide](USER_GUIDE.md)** (full walkthrough: install, configuration, every module, tips) ·
 ⬇ **[Latest release](../../releases/latest)**
 
@@ -21,7 +23,8 @@ two of its fixes). Go check it out!
 - **Files**: a small in-dashboard file browser.
 - **Search**: file & folder names, keywords, and note headings, with a compact query grammar.
 - **Contents**: the current note's headings as a tappable outline; tap one to jump to its page.
-- **Recent**: your recent notes and documents (including on an SD card).
+- **Recent**: your recent notes and documents, typed documents (.docx) included, also on an SD card;
+  all of them, notes only or documents only.
 - **Stars**: five-star pages from a scan, grouped by note, with optional line previews.
 - **Keywords**: note keywords as tappable chips, each opening its note on the right page.
 - **Clock**: time, date, week number and extra time zones, in a choice of faces.
@@ -36,17 +39,23 @@ two of its fixes). Go check it out!
   page. Made together with Relay's author, [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/);
   get Relay at **[relay.kioku.uk](https://relay.kioku.uk/)**. The plugin only reads the file Relay syncs,
   so it stays offline.
-- **Calendar**: this month, with week numbers and Monday/Sunday start; tap it to open the Calendar app,
-  a note or a folder.
+- **Calendar**: this month, with week numbers and Monday/Sunday start. Tap a day, a week number or the
+  month name to open its daily, weekly or monthly note, made for you when there's none yet; or tap it to
+  open the Calendar app, a note or a folder.
+- **Quick create**: big buttons that each make a new note, Atelier drawing or typed document in its own
+  folder, named your way (`{date}`, `{week}`, `{folder}`…), with its template, recognition and
+  orientation.
 - **Calculator**: a keypad with √ and powers; paste the result (or the whole calculation) onto your note.
 - **Empty**: a spacer to line columns up (preset or exact px height).
 
-| New in 2.4: Calendar | New in 2.4: Calculator |
+| New in 2.6: Quick create | New in 2.6: daily, weekly and monthly notes |
 |---|---|
-| ![Calendar block](docs/img/mod-calendar.png) | ![Calculator block](docs/img/mod-calc.png) |
+| ![Quick create block](docs/img/mod-quick.png) | ![Calendar block](docs/img/mod-calendar.png) |
 
 Blocks arrange in 1 / 2 / 3 columns (masonry or fixed height), collapse to their title, and each has an
-**ⓘ** help button in Settings. The **[User Guide](USER_GUIDE.md)** explains how every module works and
+**ⓘ** help button in Settings. **Look** sets the design (9 of them), corners, line weight, spacing
+between and inside blocks, list row spacing, text and title size (presets or exact px), font (yours,
+from `MyStyle/fonts`), text and title weight and title alignment; the clock can have its own font. The **[User Guide](USER_GUIDE.md)** explains how every module works and
 how to configure it.
 
 ## Install
@@ -85,7 +94,8 @@ installer; copying alone does not activate the plugin.
 
 - **[SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne)**, a home screen for Supernote
   built from SuperDashboard: SuperDashboard 2.4.2 takes two of its fixes for opening files (opening a
-  file with no note open behind the dashboard, and opening the note you're already in on another page).
+  file with no note open behind the dashboard, and opening the note you're already in on another page),
+  and Quick create and calendar notes take its way of making notes and documents.
 - **[Relay](https://relay.kioku.uk/)** by [u/stuffimadeuk](https://www.reddit.com/user/stuffimadeuk/),
   for the Relay tasks block, made together.
 
