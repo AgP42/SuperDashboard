@@ -397,8 +397,10 @@ block keeps the same height every month.
 - **Day names** one letter or short name; **Today** filled, circle or underlined; **Weekends** grey or
   not; **Days of the previous / next month** shown in grey or hidden.
 - **Region format** sets the month and day names (and the "Auto" week start).
-- **When you tap the calendar**: **Nothing**, **Open a shortcut** (the Supernote **Calendar app**,
-  **another app**, **a note or a folder**, for a planner or journal), or **Daily notes**.
+- **Notes from the calendar**: three switches, each **Off** / **On** with its own settings: **Daily
+  notes (tap a day)**, **Weekly notes (tap a week number)**, **Monthly notes (tap the month name)**.
+- **Tap on the days** (with daily notes off): **Nothing** or **Open a shortcut** (the Supernote
+  **Calendar app**, **another app**, **a note or a folder**, for a planner or journal).
 - **Daily notes**: tap a day to open its note. A day without a note gets a new one; for a day other
   than today you're asked first. Days that already have a note show a dot. A daily note has the same
   settings as a Quick create note (see 4.16): **folder** (`Note/Daily` by default), optionally **a
@@ -410,8 +412,7 @@ block keeps the same height every month.
   go, so after changing the folder or **a folder per month**, the notes made before lose their dot
   (move them to the new place to see them again). Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
   14-12-2026 is `{dd}-{mm}-{yyyy}`.
-- **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): **Off** or **On**,
-  whatever "When you tap the calendar" is set to. They work like daily notes, each with its own
+- **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): they work like daily notes, each with its own
   settings: a week or month without a note gets one (other than the current one, you're asked
   first), and a dot shows the ones that have a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}`
   (2026-W50), and `Note/Monthly`, named `{yyyy}-{mm}` (2026-12). A week counts as its Thursday, so

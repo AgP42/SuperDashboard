@@ -1926,9 +1926,9 @@ function ClockEditor({i, zone, update}: {i: number; zone: Extract<Zone, {type: '
 
 const CALENDAR_APP = CURATED_APPS.find(a => a.label === 'Calendar')!;
 
-/** Calendar "Daily notes": the same note options as a Quick create note (one
+/** Calendar daily / weekly / monthly notes: the same note options as a Quick create note (one
  *  editor for both), with a name built only from the day's tags. */
-function DailyNotesEditor({i, zone, update, openModal, period = 'day'}: EditorProps<'calendar'> & {period?: NotePeriod}) {
+function PeriodNotesEditor({i, zone, update, openModal, period = 'day'}: EditorProps<'calendar'> & {period?: NotePeriod}) {
   const key = PERIOD_KEY[period];
   const d = zone[key] ?? PERIOD_DEFAULT[period];
   const setD = (patch: Partial<DailyNotes>) =>
@@ -1947,14 +1947,17 @@ function DailyNotesEditor({i, zone, update, openModal, period = 'day'}: EditorPr
 }
 
 const PERIOD_KEY = {day: 'daily', week: 'weekly', month: 'monthly'} as const;
+const PERIOD_LABEL: Record<NotePeriod, string> = {
+  day: 'Daily notes (tap a day)',
+  week: 'Weekly notes (tap a week number)',
+  month: 'Monthly notes (tap the month name)',
+};
 const PERIOD_DEFAULT: Record<NotePeriod, NoteOptions> = {day: DAILY_DEFAULT, week: WEEKLY_DEFAULT, month: MONTHLY_DEFAULT};
 const PERIOD_HELP: Record<NotePeriod, string> = {
-  day:
-    'Tap a day to open its note. A day without a note gets one, made with the settings below (days other than today ask first). Days that have a note show a dot.',
+  day: 'Days other than today ask before making a note.',
   week:
-    'Tap a week number to open that week\'s note. A week without a note gets one, made with the settings below (weeks other than this one ask first). Weeks that have a note show a dot. The week numbers show even when "Week numbers" is Off ({week} is always the ISO number).',
-  month:
-    'Tap the month name to open that month\'s note. A month without a note gets one, made with the settings below (months other than this one ask first). A dot under the name: the month has a note. ↺ goes back to this month.',
+    'Weeks other than this one ask before making a note. The week numbers show even when "Week numbers" is Off. {week} is the ISO week number and {yyyy} its year (30 Dec 2024 is in 2025-W01).',
+  month: 'Months other than this one ask before making a note. The month name no longer goes back to this month: the ↺ next to it does.',
 };
 /** The date that stands for the current day / week / month in a name preview
  *  (a week by its Thursday, a month by its 1st, as the calendar passes them). */
@@ -2390,43 +2393,50 @@ function CalendarEditor({i, zone, update, openModal}: EditorProps<'calendar'>) {
             );
           })}
         </View>
-        <Text style={ui.subLabel}>When you tap the calendar</Text>
-        <Seg
-          options={[
-            {v: 'none', label: 'Nothing'},
-            {v: 'link', label: 'Open a shortcut'},
-            {v: 'daily', label: 'Daily notes'},
-          ]}
-          value={tap}
-          onChange={v =>
-            update(c => {
-              const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
-              z.tap = v as CalendarTap;
-              if (v === 'daily' && !z.daily) z.daily = {...DAILY_DEFAULT};
-            })
-          }
-        />
-        {tap === 'daily' && <DailyNotesEditor i={i} zone={zone} update={update} openModal={openModal} />}
-        {(['week', 'month'] as const).map(period => {
+        <Text style={ui.wizStepTag}>Notes from the calendar</Text>
+        <Text style={[ui.itemText, {marginBottom: 2}]}>
+          Tap a day, a week number or the month name to open its note. When it has none yet, one is made with the
+          settings below. A dot shows the days, weeks and months that have a note.
+        </Text>
+        {(['day', 'week', 'month'] as const).map(period => {
           const key = PERIOD_KEY[period];
+          const on = period === 'day' ? tap === 'daily' : !!zone[key];
           return (
             <View key={period}>
-              <Text style={ui.subLabel}>{period === 'week' ? 'Weekly notes (tap a week number)' : 'Monthly notes (tap the month name)'}</Text>
+              <Text style={ui.subLabel}>{PERIOD_LABEL[period]}</Text>
               <Seg
                 options={[{v: 'off', label: 'Off'}, {v: 'on', label: 'On'}]}
-                value={zone[key] ? 'on' : 'off'}
+                value={on ? 'on' : 'off'}
                 onChange={v =>
                   update(c => {
                     const z = c.zones[i] as Extract<Zone, {type: 'calendar'}>;
-                    if (v === 'on') z[key] = {...PERIOD_DEFAULT[period]};
+                    if (period === 'day') {
+                      // Off keeps the daily settings for next time.
+                      z.tap = v === 'on' ? 'daily' : z.link ? 'link' : 'none';
+                      if (v === 'on' && !z.daily) z.daily = {...DAILY_DEFAULT};
+                    } else if (v === 'on') z[key] = {...PERIOD_DEFAULT[period]};
                     else delete z[key];
                   })
                 }
               />
-              {zone[key] && <DailyNotesEditor i={i} zone={zone} update={update} openModal={openModal} period={period} />}
+              {on && <PeriodNotesEditor i={i} zone={zone} update={update} openModal={openModal} period={period} />}
             </View>
           );
         })}
+        {tap !== 'daily' && (
+          <View>
+            <Text style={ui.wizStepTag}>Tap on the days</Text>
+            <Text style={[ui.itemText, {marginBottom: 2}]}>With daily notes off, a tap on the days can open a shortcut.</Text>
+            <Seg
+              options={[
+                {v: 'none', label: 'Nothing'},
+                {v: 'link', label: 'Open a shortcut'},
+              ]}
+              value={tap}
+              onChange={v => set('tap', v as CalendarTap)}
+            />
+          </View>
+        )}
         {tap === 'link' && <Text style={[ui.itemText, {marginBottom: 6}]}>{linkText}</Text>}
         {tap === 'link' && (
         <View style={ui.row}>

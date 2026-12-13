@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.12 — 2026-12-13
+## v2.5.13 — 2026-12-13
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -24,6 +24,8 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   name for that month's note; one is made when there's none yet (`Note/Weekly/2026-W50`,
   `Note/Monthly/2026-12` by default), with the same settings as daily notes: folder, a folder per
   month, name, template, recognition, orientation. A dot shows the weeks and months that have a note.
+  In the block's settings, **Notes from the calendar** has one Off / On switch for each: daily,
+  weekly, monthly.
 
 ### Improved
 - **Text and heading size in px.** Next to S / M / L / XL, type the exact size you want (or − / ＋
