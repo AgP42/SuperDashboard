@@ -11,7 +11,7 @@ import {Image, Keyboard, Modal as RNModal, NativeModules, ScrollView, StyleSheet
 
 const KOFI_QR = require('../assets/kofi-qr.png');
 
-import {DAY_TAGS, fillName, monthFolder, TIME_TAGS} from './dates';
+import {DAY_TAGS, fillName, monthFolder, TIME_TAGS, yearFolder} from './dates';
 import {myTemplates, systemTemplates, templateLabel} from './create';
 import {
   BLOCK_HEIGHTS,
@@ -1985,7 +1985,7 @@ function PeriodNotesEditor({i, zone, update, openModal, period = 'day'}: EditorP
     });
   return (
     <View style={{marginTop: 4}}>
-      <Text style={[ui.itemText, {marginBottom: 6}]}>{PERIOD_HELP[period]}</Text>
+      {PERIOD_HELP[period] ? <Text style={[ui.itemText, {marginBottom: 6}]}>{PERIOD_HELP[period]}</Text> : null}
       <NoteOptionsEditor o={d} set={setD} openModal={openModal} locale={zone.locale} period={period} />
     </View>
   );
@@ -1999,10 +1999,10 @@ const PERIOD_LABEL: Record<NotePeriod, string> = {
 };
 const PERIOD_DEFAULT: Record<NotePeriod, NoteOptions> = {day: DAILY_DEFAULT, week: WEEKLY_DEFAULT, month: MONTHLY_DEFAULT};
 const PERIOD_HELP: Record<NotePeriod, string> = {
-  day: 'Days other than today ask before making a note.',
+  day: '',
   week:
-    'Weeks other than this one ask before making a note. The week numbers show even when "Week numbers" is Off. {week} is the ISO week number and {yyyy} its year (30 Dec 2024 is in 2025-W01).',
-  month: 'Months other than this one ask before making a note. The month name no longer goes back to this month: the ↺ next to it does.',
+    'The week numbers show even when "Week numbers" is Off. {week} is the ISO week number and {yyyy} its year (30 Dec 2024 is in 2025-W01).',
+  month: 'The month name no longer goes back to this month: the ↺ next to it does.',
 };
 /** The date that stands for the current day / week / month in a name preview
  *  (a week by its Thursday, a month by its 1st, as the calendar passes them). */
@@ -2038,7 +2038,8 @@ function NoteOptionsEditor({
   const daily = !!period;
   const now = period ? periodDate(period, new Date()) : new Date();
   const fallback = PERIOD_DEFAULT[period ?? 'day'].name;
-  const where = (o.byMonth ? monthFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
+  const byYear = period === 'month'; // monthly notes: a folder per year, not per month
+  const where = (o.byMonth ? monthFolder(o.folder, now) : o.byYear ? yearFolder(o.folder, now) : o.folder).replace('/storage/emulated/0/', '');
   return (
     <View>
       <Text style={ui.subLabel}>Folder</Text>
@@ -2049,10 +2050,12 @@ function NoteOptionsEditor({
       <Seg
         options={[
           {v: 'off', label: 'In this folder'},
-          {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
+          byYear
+            ? {v: 'on', label: `In a folder per year (${now.getFullYear()})`}
+            : {v: 'on', label: `In a folder per month (${monthFolder('', now).substring(1)})`},
         ]}
-        value={o.byMonth ? 'on' : 'off'}
-        onChange={v => set({byMonth: v === 'on' ? true : undefined})}
+        value={(byYear ? o.byYear : o.byMonth) ? 'on' : 'off'}
+        onChange={v => set(byYear ? {byYear: v === 'on' ? true : undefined, byMonth: undefined} : {byMonth: v === 'on' ? true : undefined})}
       />
       {daily && (
         <Text style={[ui.itemText, {marginTop: 4}]}>

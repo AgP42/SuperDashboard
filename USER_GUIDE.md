@@ -416,8 +416,8 @@ also open, or make, a note for each day, week or month.
   notes (tap a day)**, **Weekly notes (tap a week number)**, **Monthly notes (tap the month name)**.
 - **Tap on the days** (with daily notes off): **Nothing** or **Open a shortcut** (the Supernote
   **Calendar app**, **another app**, **a note or a folder**, for a planner or journal).
-- **Daily notes**: tap a day to open its note. A day without a note gets a new one; for a day other
-  than today you're asked first. Days that already have a note show a dot. A daily note has the same
+- **Daily notes**: tap a day to open its note. A day without a note gets a new one right away, no
+  question asked. Days that already have a note show a dot. A daily note has the same
   settings as a Quick create note (see 4.16): **folder** (`Note/Daily` by default), optionally **a
   folder per month** (`Note/Daily/2026_12`), **name**, **template**, **handwriting recognition** and
   **orientation**. The note is found again by its name, so the name is built from the day only:
@@ -428,22 +428,22 @@ also open, or make, a note for each day, week or month.
   (move them to the new place to see them again). Settings from 2.5.1-2.5.3 carry over: 2026-12-14 Mon is `{date} {day}`,
   14-12-2026 is `{dd}-{mm}-{yyyy}`.
 - **Weekly notes** (tap a week number) and **Monthly notes** (tap the month name): they work like daily notes, each with its own
-  settings: a week or month without a note gets one (other than the current one, you're asked
-  first), and a dot shows the ones that have a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}`
-  (2026-W50), and `Note/Monthly`, named `{yyyy}-{mm}` (2026-12). A week counts as its Thursday, so
+  settings: a week or month without a note gets one right away, and a dot shows the ones that have
+  a note. Defaults: `Note/Weekly`, named `{yyyy}-{week}` (2026-W50), and `Note/Monthly`, named
+  `{yyyy}-{mm}` (2026-12). Weekly notes can go in **a folder per month** like daily notes; monthly
+  notes in **a folder per year** instead (`Note/Monthly/2026`). A week counts as its Thursday, so
   `{week}` is its ISO number and `{yyyy}` its ISO year (30 Dec 2024 is in 2025-W01); `{date}` is
   that Thursday. A month counts as its 1st. With weekly notes on, the week numbers show even when
   **Week numbers** is Off (ISO numbers then). With monthly notes on, the month name no longer jumps
   back to this month: tap the **↺** next to it.
 
-| The Calendar block (a dot under 13: that day has a note) | Its configuration |
+| The Calendar block: dots under the days, weeks (49, 50) and month (December) that have a note | Its configuration |
 |---|---|
 | ![Calendar module](docs/img/mod-calendar.png) | ![Calendar config](docs/img/calendar-config.png) |
 
-Notes from the calendar: daily notes on (folder, name, template, recognition, orientation), weekly
-and monthly notes off, and the live preview:
-
-![Calendar notes settings](docs/img/calendar-notes.png)
+| Daily notes: folder, name, template… | Weekly notes, with the template list open |
+|---|---|
+| ![Calendar daily notes settings](docs/img/calendar-notes.png) | ![Calendar weekly notes settings](docs/img/calendar-weekly.png) |
 
 ### 4.15 🧮 Calculator
 

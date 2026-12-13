@@ -23,7 +23,7 @@ test('a config with every recent setting survives save and load', () => {
         tap: 'daily',
         daily: {folder: '/storage/emulated/0/Note/Journal', byMonth: true, name: '{date} {day}', template: 'style_8mm_lines', recognition: true, landscape: true},
         weekly: {folder: '/storage/emulated/0/Note/Weekly', name: '{yyyy}-{week}', template: 'style_weekly_calendar'},
-        monthly: {folder: '/storage/emulated/0/Note/Monthly', byMonth: true, name: '{yyyy}-{mm}'},
+        monthly: {folder: '/storage/emulated/0/Note/Monthly', byYear: true, name: '{yyyy}-{mm}'},
       },
       {
         type: 'quick',
@@ -44,7 +44,7 @@ test('a config with every recent setting survives save and load', () => {
   expect(back.rows).toBe('airy');
   expect(back.zones[0].daily).toEqual({folder: '/storage/emulated/0/Note/Journal', byMonth: true, name: '{date} {day}', template: 'style_8mm_lines', recognition: true, landscape: true});
   expect(back.zones[0].weekly).toEqual({folder: '/storage/emulated/0/Note/Weekly', name: '{yyyy}-{week}', template: 'style_weekly_calendar'});
-  expect(back.zones[0].monthly).toEqual({folder: '/storage/emulated/0/Note/Monthly', byMonth: true, name: '{yyyy}-{mm}'});
+  expect(back.zones[0].monthly).toEqual({folder: '/storage/emulated/0/Note/Monthly', byYear: true, name: '{yyyy}-{mm}'});
   expect(back.zones[1].presets[0]).toMatchObject({icon: '👥', byMonth: true, ask: false, ifExists: 'another', landscape: true, recognition: true});
   expect(back.zones[1].display).toBe('list');
 });

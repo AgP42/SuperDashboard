@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.15 — 2026-12-13
+## v2.5.16 — 2026-12-13
 
 ![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
@@ -25,14 +25,15 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   in the folder. Note and document creation come from
   [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
 - **Calendar: weekly and monthly notes.** Tap a week number to open that week's note, or the month
-  name for that month's note; one is made when there's none yet (`Note/Weekly/2026-W50`,
-  `Note/Monthly/2026-12` by default). A dot shows the weeks and months that have a note. In the
+  name for that month's note; one is made when there's none yet, right away
+  (`Note/Weekly/2026-W50`, `Note/Monthly/2026-12` by default; monthly notes can go in a folder per
+  year). A dot shows the weeks and months that have a note. In the
   block's settings, **Notes from the calendar** has one Off / On switch each for daily, weekly and
   monthly notes.
 - **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
   per month (`Note/Daily/2026_12`), a name built from the day's tags, template, handwriting
   recognition and orientation. Your 2.5.1 name choice carries over, so your daily notes are still
-  found.
+  found. A tap on a day without a note now makes it right away, without asking first.
 - **Look: make the dashboard yours.**
   - **Lines**: Thin, Normal or Bold frames, title rules and button borders.
   - **Spacing**: the space between blocks, between columns, inside blocks and around the page
@@ -54,7 +55,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ### Good to know
 - Calendar notes are found by their name, and only where a new one would go: after changing the
-  folder, the name or "a folder per month", the notes made before lose their dot until you move or
+  folder, the name or "a folder per month / year", the notes made before lose their dot until you move or
   rename them to match.
 
 ### Fixed

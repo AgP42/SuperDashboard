@@ -14,7 +14,7 @@ import {NativeUIUtils, PluginCommAPI} from 'sn-plugin-lib';
 
 import {leavePlugin} from './bubble';
 import {CreateKind, CreatePreset, DailyNotes, NoteOptions, NotePeriod} from './config';
-import {fillName, isoWeek, monthFolder, sameDay} from './dates';
+import {fillName, monthFolder, yearFolder} from './dates';
 import {invalidateDirs, listDirCached, parentDir} from './dirlist';
 import {openFile} from './open';
 
@@ -32,9 +32,10 @@ export function extOf(p: {kind?: CreateKind}): string {
   return p.kind === 'doc' ? '.docx' : p.kind === 'drawing' ? '.spd' : '.note';
 }
 
-/** Where a file made on day `d` goes: the folder, or its month sub-folder. */
+/** Where a file made on day `d` goes: the folder, or its month (2026_12) or
+ *  year (2026) sub-folder. */
 export function presetFolder(p: NoteOptions, d: Date = new Date()): string {
-  return p.byMonth ? monthFolder(p.folder, d) : p.folder;
+  return p.byMonth ? monthFolder(p.folder, d) : p.byYear ? yearFolder(p.folder, d) : p.folder;
 }
 
 /** The name proposed for day `d`. {folder} is the options' own folder, or the
@@ -146,7 +147,7 @@ async function makeDrawing(p: CreatePreset): Promise<void> {
  *  "2026_12/2026-12-14.note" by month. The keys of dailyNoteNames(). */
 export function dailyKey(day: Date, cfg: DailyNotes, locale?: string): string {
   const file = `${presetName(cfg, day, locale)}.note`;
-  return cfg.byMonth ? `${presetFolder(cfg, day).substring(cfg.folder.length + 1)}/${file}` : file;
+  return cfg.byMonth || cfg.byYear ? `${presetFolder(cfg, day).substring(cfg.folder.length + 1)}/${file}` : file;
 }
 
 /** The notes that exist, as dailyKey()s: one listing of the daily folder, or by
@@ -154,7 +155,7 @@ export function dailyKey(day: Date, cfg: DailyNotes, locale?: string): string {
  *  whose days the calendar greys in). Missing folders give nothing. */
 export async function dailyNoteNames(cfg: DailyNotes, months: Date[] = []): Promise<Set<string>> {
   const out = new Set<string>();
-  const dirs = cfg.byMonth ? [...new Set(months.map(m => presetFolder(cfg, m)))] : [cfg.folder];
+  const dirs = cfg.byMonth || cfg.byYear ? [...new Set(months.map(m => presetFolder(cfg, m)))] : [cfg.folder];
   for (const dir of dirs) {
     const prefix = dir === cfg.folder ? '' : dir.substring(cfg.folder.length + 1) + '/';
     const list = await listDirCached(dir);
@@ -163,19 +164,9 @@ export async function dailyNoteNames(cfg: DailyNotes, months: Date[] = []): Prom
   return out;
 }
 
-/** Is `day` in the current day / week / month? A week is given by its
- *  Thursday (the day that decides its ISO number), a month by any of its days. */
-export function isCurrent(day: Date, period: NotePeriod, now: Date = new Date()): boolean {
-  if (period === 'day') return sameDay(day, now);
-  if (period === 'month') return day.getFullYear() === now.getFullYear() && day.getMonth() === now.getMonth();
-  const days = Math.abs(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
-  return days < 7 && isoWeek(day) === isoWeek(now);
-}
-
 /** Open the note of `day` (or of its week / month: `day` is then the week's
  *  Thursday / the month's 1st), creating it first if needed with the same
- *  options as a Quick create note. Other days, weeks and months than the
- *  current one ask before creating, so a stray tap doesn't leave an empty file. */
+ *  options as a Quick create note. No question asked: a tap makes it. */
 export function openDailyNote(
   day: Date,
   cfg: DailyNotes,
@@ -194,16 +185,7 @@ async function dailyNote(day: Date, cfg: DailyNotes, locale: string | undefined,
     await openFile(`${folder}/${base}.note`, 0);
     return;
   }
-  if (!isCurrent(day, period)) {
-    const label =
-      period === 'day'
-        ? `the note for ${day.toLocaleDateString(locale || undefined, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})}`
-        : period === 'week'
-          ? `the note of week ${isoWeek(day)} (${base})`
-          : `the note of ${day.toLocaleDateString(locale || undefined, {month: 'long', year: 'numeric'})} (${base})`;
-    const ok = await NativeUIUtils.showRattaDialog(`Create ${label}?`, 'Cancel', 'Create', false).catch(() => false);
-    if (!ok) return;
-  }
+  log(`create ${period} note`);
   // createFile checks the file once more: a note made since the listing opens.
   await makeFile({...cfg, kind: 'note', ifExists: 'open'}, folder, base);
 }

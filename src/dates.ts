@@ -156,6 +156,11 @@ export function monthFolder(folder: string, d: Date): string {
   return `${folder.replace(/\/+$/, '')}/${d.getFullYear()}_${pad2(d.getMonth() + 1)}`;
 }
 
+/** A year sub-folder: `/…/Monthly/2026`. */
+export function yearFolder(folder: string, d: Date): string {
+  return `${folder.replace(/\/+$/, '')}/${d.getFullYear()}`;
+}
+
 /** Characters a Supernote file name can't hold. */
 const BAD_NAME_CHARS = /[/\\:*?"<>|]/g;
 

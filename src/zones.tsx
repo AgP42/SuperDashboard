@@ -375,14 +375,14 @@ function openCalendarLink(l: NonNullable<Extract<Zone, {type: 'calendar'}>['link
  *  folder and its neighbours'; nothing when that kind of note is off. */
 function useNoteNames(cfg: NoteOptions | null, shown: number, nonce?: number): Set<string> {
   const [names, setNames] = useState<Set<string>>(() => new Set());
-  const byMonth = !!cfg?.byMonth;
+  const sub = cfg?.byMonth ? 'month' : cfg?.byYear ? 'year' : '';
   useEffect(() => {
     if (!cfg) return;
     const f = new Date(shown);
-    const months = byMonth ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
+    const months = sub ? [-1, 0, 1].map(k => new Date(f.getFullYear(), f.getMonth() + k, 1)) : [];
     dailyNoteNames(cfg, months).then(setNames).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nonce, cfg?.folder, cfg?.name, byMonth, byMonth ? shown : 0]);
+  }, [nonce, cfg?.folder, cfg?.name, sub, sub ? shown : 0]);
   return names;
 }
 

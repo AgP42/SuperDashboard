@@ -69,6 +69,8 @@ export interface NoteOptions {
   folder: string;
   /** Put the file in a month sub-folder of `folder` (`2026_12`). */
   byMonth?: boolean;
+  /** Put the file in a year sub-folder of `folder` (`2026`); monthly notes. */
+  byYear?: boolean;
   /** Name format with {stamp} {date} {time} {day} {week} {yyyy} {mm} {dd} {folder}. */
   name: string;
   /** Template of a new note: a Supernote style name, or a template image path. */
@@ -685,7 +687,9 @@ function normalizeZone(z: any): Zone {
       else delete out.daily;
       if (z.weekly && typeof z.weekly === 'object') out.weekly = normalizeDaily(z.weekly, WEEKLY_DEFAULT);
       else delete out.weekly;
-      if (z.monthly && typeof z.monthly === 'object') out.monthly = normalizeDaily(z.monthly, MONTHLY_DEFAULT);
+      // Monthly notes go by year, not by month (a 2.5.11-2.5.15 "by month" becomes "by year").
+      if (z.monthly && typeof z.monthly === 'object')
+        out.monthly = normalizeDaily(z.monthly.byMonth ? {...z.monthly, byMonth: false, byYear: true} : z.monthly, MONTHLY_DEFAULT);
       else delete out.monthly;
       return out;
     }
@@ -712,6 +716,7 @@ function normalizeNoteOptions(p: any, folder: string, name: string): NoteOptions
     name: typeof p.name === 'string' && p.name.trim() ? p.name : name,
   };
   if (p.byMonth === true) out.byMonth = true;
+  else if (p.byYear === true) out.byYear = true;
   if (typeof p.template === 'string' && p.template) out.template = p.template;
   if (p.recognition === true) out.recognition = true;
   if (p.landscape === true) out.landscape = true;
