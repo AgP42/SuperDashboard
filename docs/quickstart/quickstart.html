@@ -50,6 +50,8 @@
   .mods { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 6mm; margin: 1mm 0 1mm; }
   .mod b { display: inline-block; min-width: 0; }
   .mod .ic { display: inline-block; width: 5mm; text-align: center; margin-right: 1mm; }
+  .mods1 { display: grid; grid-template-columns: 1fr; gap: 1.4mm; margin: 0 0 1mm; }
+  .ver { display: inline-block; background: #111; color: #fff; font-weight: 700; font-size: 11pt; padding: 0.4mm 2.5mm; border-radius: 1.5mm; margin-bottom: 1mm; }
   .group { font-size: 8pt; letter-spacing: 1pt; text-transform: uppercase; color: #666; margin: 3.5mm 0 1.5mm; font-weight: 700; }
   .end { background: #111; color: #fff; border-radius: 3mm; padding: 4mm 5mm; margin-top: 5mm; font-size: 9.6pt; }
   .end a { color: #fff; }
@@ -65,18 +67,57 @@
       <img src="../../assets/icon.png" alt="">
       <div><h1>SuperDashboard</h1><div class="sub">A quick start guide</div></div>
     </div>
-    <div class="right"><b>github.com/AgP42/SuperDashboard</b><br>Free · fully offline · no account</div>
+    <div class="right"><span class="ver">v2.6.x</span><br><b>github.com/AgP42/SuperDashboard</b><br>Free · fully offline · no account</div>
   </div>
 
   <p class="lead">SuperDashboard is a Supernote plugin: a <b>dashboard you build yourself</b>, one tap away from any
-  screen. Pick the blocks you want (shortcuts, search, recent files, stars, a calendar with daily notes, Quick create
-  buttons, clips from your notes, to-dos…), lay them out in 1 to 3 columns, in the design and font you like.</p>
+  screen. Pick the blocks you want, lay them out in 1 to 3 columns, in the design, font and spacing you like. Tap
+  anything to open it, right on its page.</p>
 
+  <div class="row r-50">
+    <div><img class="shot" src="../img/dashboard-hero3.png" alt=""><div class="cap">A two-column dashboard, Compact design, a pixel font</div>
+      <div class="tip" style="margin-top:4mm"><b>Make it yours:</b> 9 designs, your own fonts, text and title size and
+      weight, corners, line weight, spacing. Fully offline: no account, no internet permission.</div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">The modules</h3>
+      <div class="group" style="margin-top:0">Find and open</div>
+      <div class="mods1">
+        <div class="mod"><span class="ic">⧉</span><b>Shortcuts</b>: your folders, notes, PDFs, EPUBs and documents, one tap each.</div>
+        <div class="mod"><span class="ic">📁</span><b>Files</b>: a small file browser, from the folder you choose.</div>
+        <div class="mod"><span class="ic">🔍</span><b>Search</b>: file and folder names, keywords and note headings.</div>
+        <div class="mod"><span class="ic">🗒</span><b>Recent</b>: your latest notes and documents.</div>
+        <div class="mod"><span class="ic">≣</span><b>Contents</b>: the headings of the note you're in; tap one to jump to it.</div>
+        <div class="mod"><span class="ic">▦</span><b>Apps</b>: launch any app of the device.</div>
+      </div>
+      <div class="group">From your notes</div>
+      <div class="mods1">
+        <div class="mod"><span class="ic">★</span><b>Stars</b>: every five-star page, by note, with a preview of the line.</div>
+        <div class="mod"><span class="ic">#</span><b>Keywords</b>: your notes' keywords; each opens its page.</div>
+        <div class="mod"><span class="ic">✂</span><b>Note Clips</b>: what you lassoed in a note, PDF or EPUB, as labelled thumbnails.</div>
+        <div class="mod"><span class="ic">☑</span><b>To-do</b>: tasks lassoed from notes, ticked here or on the note.</div>
+      </div>
+      <div class="group">Plan, create, at a glance</div>
+      <div class="mods1">
+        <div class="mod"><span class="ic">📅</span><b>Calendar</b>: the month, with daily, weekly and monthly notes.</div>
+        <div class="mod"><span class="ic">✚</span><b>Quick create</b>: buttons that make a new note, drawing or document.</div>
+        <div class="mod"><span class="ic">🕑</span><b>Clock</b>: 6 faces, date, week number, other time zones.</div>
+        <div class="mod"><span class="ic">🧮</span><b>Calculator</b>: and paste the result onto your note.</div>
+        <div class="mod"><span class="ic">⇄</span><b>Relay tasks</b>: your Supernote to-dos, with the Relay Mac app.</div>
+        <div class="mod"><span class="ic">🔋</span><b>Device</b> (battery, storage, stats) and <b>Empty</b> (a spacer).</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>SuperDashboard v2.6.x · quick start guide</span><span>1</span></div>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
   <h2>Get started</h2>
   <div class="steps">
     <div class="step"><h3><span class="num">1</span>Install</h3>
-      Copy <code>SuperDashboard-v….snplg</code> into the <b>MyStyle</b> folder, then on the Supernote:
-      <b>Settings → Apps → Plugins → Choose Installation Package</b>.</div>
+      SuperDashboard is on <b>InkHub</b>, Supernote's plugin store: <b>Settings → Apps → Plugins → Go to InkHub</b>,
+      find SuperDashboard, install.</div>
     <div class="step"><h3><span class="num">2</span>Open it</h3>
       Tap the <b>house bubble</b> that floats over every screen (drag it to move it), or the
       <span class="k">SuperDashboard</span> button in a note's toolbar.</div>
@@ -84,30 +125,28 @@
       The first time, Settings open by themselves. Later: <span class="k">⚙ Configuration</span> at the top left of
       the dashboard. Every change saves at once.</div>
   </div>
+  <p style="font-size:8.6pt; color:#444">Without InkHub: download the <code>.snplg</code> from GitHub (Releases), copy it into
+  the <b>MyStyle</b> folder, then <b>Settings → Apps → Plugins → Choose Installation Package</b>. It asks once for file
+  access: <b>read</b> to scan and open your files, <b>write</b> to save its settings, make new notes and tick your
+  to-dos.</p>
 
-  <div class="row r-55">
-    <div><img class="shot" src="../img/dashboard-hero3.png" alt=""><div class="cap">A two-column dashboard, Compact design, a pixel font</div></div>
+  <div class="row r-50">
     <div>
       <h3>On the dashboard</h3>
       <ul>
         <li><span class="k">⚙ Configuration</span> opens the Settings.</li>
         <li><span class="k">↻ Refresh all</span> rescans stars, keywords and to-dos.</li>
         <li><span class="k">⊖ Fold</span> closes the dashboard, back to the bubble.</li>
+      </ul>
+    </div>
+    <div>
+      <ul style="margin-top:9mm">
         <li>Tap a block's title to <b>fold</b> it (▾ / ▸): it keeps its place and reads nothing while folded.</li>
         <li>Tap anything to open it: a note opens <b>on its page</b> (a star's, a heading's, a clip's…).</li>
       </ul>
-      <h3>What it needs</h3>
-      <p>File access only, asked once: <b>read</b> to scan and open your files, <b>write</b> to save its settings,
-      make new notes and tick your to-dos. No internet permission at all.</p>
-      <div class="tip"><b>Tip.</b> Every block has an <span class="k">ⓘ</span> in Settings → Sections: what it does,
-      how to set it up, what to know. The full <b>User Guide</b> is on GitHub.</div>
     </div>
   </div>
-  <div class="foot"><span>SuperDashboard · quick start guide</span><span>1</span></div>
-</section>
 
-<!-- ============================ PAGE 2 ============================ -->
-<section class="page">
   <h2>Settings, step 1: Look</h2>
   <div class="row r-50">
     <div><img class="shot" src="img/look-layout.png" alt=""><div class="cap">Layout &amp; theme: columns, corners, lines, spacing</div></div>
@@ -119,15 +158,14 @@
           <span class="k">Fixed height</span> (each block scrolls inside the height you give it).</li>
         <li><b>Corners</b>, <b>Lines</b> (thin, normal, bold: bolder reads better on e-ink) and <b>Spacing</b> between
           blocks, columns, inside blocks and around the page. <b>List rows</b>: tight, normal or airy.</li>
-        <li><b>9 designs</b>, previewed on your own layout: Ledger, Boxed, Airy, Grid, Compact, Card, Minimal,
-          Underline…</li>
+        <li><b>9 designs</b>, previewed on your own layout (next page).</li>
         <li><b>Bubble</b>: on, or off to use the toolbar button only.</li>
       </ul>
     </div>
   </div>
-  <div class="row r-50" style="margin-top:4mm">
+  <div class="row r-50" style="margin-top:3mm">
     <div>
-      <h3>Text &amp; font</h3>
+      <h3 style="margin-top:0">Text &amp; font</h3>
       <ul>
         <li><b>Text size</b> and <b>heading size</b>: <span class="k">S</span> <span class="k">M</span>
           <span class="k on">L</span> <span class="k">XL</span>, or the exact size in px.</li>
@@ -140,16 +178,17 @@
     </div>
     <div><img class="shot" src="img/look-font.png" alt=""><div class="cap">Your own fonts, weights and alignment</div></div>
   </div>
-  <h3 style="margin-top:5mm">Designs</h3>
-  <img class="shot" src="img/look-designs.png" alt="" style="width:82%; margin:0 auto">
-  <div class="cap">Nine designs, each previewed on your own layout</div>
-  <div class="foot"><span>SuperDashboard · quick start guide</span><span>2</span></div>
+  <div class="foot"><span>SuperDashboard v2.6.x · quick start guide</span><span>2</span></div>
 </section>
 
 <!-- ============================ PAGE 3 ============================ -->
 <section class="page">
+  <h3 style="margin-top:0">Designs</h3>
+  <img class="shot" src="img/look-designs.png" alt="" style="width:78%; margin:0 auto">
+  <div class="cap">Nine designs, each previewed on your own layout</div>
+
   <h2>Settings, step 2: Sections</h2>
-  <img class="shot" src="img/sections.png" alt="" style="width:80%; margin:0 auto">
+  <img class="shot" src="img/sections.png" alt="" style="width:72%; margin:0 auto">
   <div class="cap">Each column lists its blocks, top to bottom</div>
   <div class="row r-50" style="margin-top:3mm">
     <div>
@@ -158,9 +197,8 @@
           even several of the same kind (a Recent for notes, another for documents).</li>
         <li><span class="k">▲</span> <span class="k">▼</span> move a block up or down,
           <span class="k">◀</span> <span class="k">▶</span> to the next column.</li>
-        <li><span class="k">🔧</span> opens the block's settings right there; <b>✎ edit</b> changes its title (empty:
-          no title).</li>
-        <li><span class="k">ⓘ</span> quick help, <span class="k">✕</span> removes the block.</li>
+        <li><span class="k">🔧</span> opens the block's settings right there; <b>✎ edit</b> changes its title.</li>
+        <li><span class="k">ⓘ</span> what the block does and how to set it up; <span class="k">✕</span> removes it.</li>
       </ul>
     </div>
     <div>
@@ -173,34 +211,7 @@
       </ul>
     </div>
   </div>
-
-  <h2>The modules</h2>
-  <div class="group">Find and open</div>
-  <div class="mods">
-    <div class="mod"><span class="ic">⧉</span><b>Shortcuts</b>: your folders, notes, PDFs, EPUBs and documents, one tap each.</div>
-    <div class="mod"><span class="ic">📁</span><b>Files</b>: a small file browser, from the folder you choose.</div>
-    <div class="mod"><span class="ic">🔍</span><b>Search</b>: file and folder names, keywords and note headings.</div>
-    <div class="mod"><span class="ic">🗒</span><b>Recent</b>: your latest notes and documents (all, notes or documents).</div>
-    <div class="mod"><span class="ic">≣</span><b>Contents</b>: the headings of the note you're in; tap one to jump to it.</div>
-    <div class="mod"><span class="ic">▦</span><b>Apps</b>: launch any app of the device.</div>
-  </div>
-  <div class="group">From your notes</div>
-  <div class="mods">
-    <div class="mod"><span class="ic">★</span><b>Stars</b>: every five-star page, by note, with a preview of the line.</div>
-    <div class="mod"><span class="ic">#</span><b>Keywords</b>: your notes' keywords; each opens its page.</div>
-    <div class="mod"><span class="ic">✂</span><b>Note Clips</b>: what you lassoed, as labelled thumbnails (page 5).</div>
-    <div class="mod"><span class="ic">☑</span><b>To-do</b>: tasks lassoed from notes, ticked here or on the note.</div>
-  </div>
-  <div class="group">Plan, create, at a glance</div>
-  <div class="mods">
-    <div class="mod"><span class="ic">📅</span><b>Calendar</b>: the month, with daily, weekly and monthly notes (page 4).</div>
-    <div class="mod"><span class="ic">✚</span><b>Quick create</b>: buttons that make a new note, drawing or document.</div>
-    <div class="mod"><span class="ic">🕑</span><b>Clock</b>: 6 faces, date, week number, other time zones.</div>
-    <div class="mod"><span class="ic">🧮</span><b>Calculator</b>: and paste the result onto your note.</div>
-    <div class="mod"><span class="ic">⇄</span><b>Relay tasks</b>: your Supernote to-dos, with the Relay Mac app.</div>
-    <div class="mod"><span class="ic">🔋</span><b>Device</b> (battery, storage, stats) and <b>Empty</b> (a spacer).</div>
-  </div>
-  <div class="foot"><span>SuperDashboard · quick start guide</span><span>3</span></div>
+  <div class="foot"><span>SuperDashboard v2.6.x · quick start guide</span><span>3</span></div>
 </section>
 
 <!-- ============================ PAGE 4 ============================ -->
@@ -247,7 +258,7 @@
       <b>Open that file</b> when the name is taken.</div>
     </div>
   </div>
-  <div class="foot"><span>SuperDashboard · quick start guide</span><span>4</span></div>
+  <div class="foot"><span>SuperDashboard v2.6.x · quick start guide</span><span>4</span></div>
 </section>
 
 <!-- ============================ PAGE 5 ============================ -->
@@ -281,7 +292,7 @@
     <a href="https://github.com/AgP42/SuperDashboard">GitHub</a> (the User Guide is there too). It's made by a
     Supernote user, on evenings and weekends: if you use it every day, a coffee on
     <a href="https://ko-fi.com/agp42">ko-fi.com/agp42</a> keeps it going.</div>
-  <div class="foot"><span>SuperDashboard · quick start guide</span><span>5</span></div>
+  <div class="foot"><span>SuperDashboard v2.6.x · quick start guide</span><span>5</span></div>
 </section>
 
 </body>
