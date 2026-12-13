@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.11 — 2026-12-13
+## v2.5.12 — 2026-12-13
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
@@ -26,6 +26,8 @@ the `.snplg` goes in your device's `MyStyle` folder, then
   month, name, template, recognition, orientation. A dot shows the weeks and months that have a note.
 
 ### Improved
+- **Text and heading size in px.** Next to S / M / L / XL, type the exact size you want (or − / ＋
+  by 1 px).
 - **Look → Spacing.** Set the space between blocks, between columns, inside blocks and around the
   page (− / ＋, 4 px steps), and the space between list rows (Tight, Normal, Airy), to air out the
   dashboard or fit more on it. Default keeps today's look.

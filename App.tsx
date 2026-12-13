@@ -7,7 +7,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {DeviceEventEmitter, NativeModules, ScrollView, Text, View} from 'react-native';
 
 import {getRoute, setRoute, Route} from './src/route';
-import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, LINE_FACTOR, ROW_FACTOR, SPACING_DEFAULTS} from './src/config';
+import {DashboardConfig, loadConfig, saveConfig, blockHeightPx, LINE_FACTOR, ROW_FACTOR, SPACING_DEFAULTS, textScaleOf, headingScaleOf} from './src/config';
 import {leavePlugin} from './src/bubble';
 import {tscale, ZoneView} from './src/zones';
 import {setBlockGap, setCornerRadius, setLook, ThemedButton, ui} from './src/ui';
@@ -16,7 +16,6 @@ import {autoRefreshTitles} from './src/notetoc';
 import {forgetListings, invalidateHotDirs} from './src/scanner';
 import {markOpen, ready, timed} from './src/perf';
 
-const SCALE: Record<string, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
 
 const {DashboardNative} = NativeModules;
 
@@ -121,12 +120,12 @@ function DashboardScreen(): React.JSX.Element {
     };
   }, []);
 
-  const textScale = cfg?.textScale;
-  const headingScale = cfg?.headingScale;
+  const textScale = textScaleOf(cfg);
+  const headingScale = headingScaleOf(cfg);
   const fontFamily = cfg?.font ? fontFamilyFor(cfg.font) : undefined;
   const rowK = ROW_FACTOR[cfg?.rows ?? 'normal'];
   const ts = useMemo(
-    () => tscale(textScale ? SCALE[textScale] ?? 1.4 : 1.4, headingScale ? SCALE[headingScale] ?? 1 : 1, fontFamily, rowK),
+    () => tscale(textScale, headingScale, fontFamily, rowK),
     [textScale, headingScale, fontFamily, rowK],
   );
   // If the page has both Stars and Keywords, the first scan warms both in one

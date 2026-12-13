@@ -17,3 +17,13 @@ test('lines and list rows: known values only, normal left out', () => {
   expect(d.lines).toBeUndefined();
   expect(d.rows).toBeUndefined();
 });
+
+test('typed text sizes: clamped, rounded, and they win over S/M/L/XL', () => {
+  const {normalize, textScaleOf, headingScaleOf} = require('../src/config');
+  const c = normalize({textScale: 'S', textPx: 21.4, headingPx: 99});
+  expect(c.textPx).toBe(21);
+  expect(c.headingPx).toBe(40);
+  expect(textScaleOf(c)).toBeCloseTo(1.5);
+  expect(headingScaleOf({headingScale: 'L'})).toBeCloseTo(1.4);
+  expect(normalize({textPx: 'big'}).textPx).toBeUndefined();
+});

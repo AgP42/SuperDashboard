@@ -12,6 +12,8 @@ test('a config with every recent setting survives save and load', () => {
     spacing: {blocks: 24, columns: 16, page: 20, inner: 12},
     lines: 'bold',
     rows: 'airy',
+    textPx: 21,
+    headingPx: 16,
     zones: [
       {
         type: 'calendar',

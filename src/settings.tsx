@@ -43,6 +43,11 @@ import {
   RECENT_MAX,
   saveConfig,
   TextScale,
+  TEXT_BASE_PX,
+  TEXT_PX_RANGE,
+  TEXT_SCALE,
+  HEADING_BASE_PX,
+  HEADING_PX_RANGE,
   Theme,
   THEMES,
   MAX_BLOCK_PX,
@@ -449,31 +454,23 @@ function StepLook({cfg, update}: {cfg: DashboardConfig; update: UP}) {
       </Group>
       <Group title="Text & font" defaultOpen>
       <Text style={ui.wizStepTag}>Text size (bigger = easier finger taps)</Text>
-      <View style={ui.row}>
-        {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => (
-          <TouchableOpacity
-            key={sz}
-            style={[ui.choice, cfg.textScale === sz && ui.choiceOn]}
-            onPress={() => update(c => void (c.textScale = sz))}>
-            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, cfg.textScale === sz && ui.choiceTextOn]}>
-              {sz}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SizeRow
+        scale={cfg.textScale}
+        px={cfg.textPx}
+        base={TEXT_BASE_PX}
+        range={TEXT_PX_RANGE}
+        onScale={sz => update(c => void ((c.textScale = sz), delete c.textPx))}
+        onPx={v => update(c => void (c.textPx = v))}
+      />
       <Text style={ui.wizStepTag}>Heading size (section titles)</Text>
-      <View style={ui.row}>
-        {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => (
-          <TouchableOpacity
-            key={sz}
-            style={[ui.choice, cfg.headingScale === sz && ui.choiceOn]}
-            onPress={() => update(c => void (c.headingScale = sz))}>
-            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, cfg.headingScale === sz && ui.choiceTextOn]}>
-              {sz}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SizeRow
+        scale={cfg.headingScale}
+        px={cfg.headingPx}
+        base={HEADING_BASE_PX}
+        range={HEADING_PX_RANGE}
+        onScale={sz => update(c => void ((c.headingScale = sz), delete c.headingPx))}
+        onPx={v => update(c => void (c.headingPx = v))}
+      />
 
       <Text style={ui.wizStepTag}>Font</Text>
       <Text style={ui.subLabel}>Drop .ttf/.otf files into MyStyle/fonts to use your own. Applies to the dashboard text.</Text>
@@ -1234,6 +1231,67 @@ const NAME_MIN_W = 110;
 
 /** One Look → Spacing line: "Default" (the design's or the plugin's), or a px
  *  value set with − / ＋ (4 px steps). */
+/** A text size: S / M / L / XL, or a size typed in px (− / ＋ by 1 px, or the
+ *  field: saved on Done or when it loses focus). A typed size unselects the
+ *  letters; a letter clears the typed size. */
+function SizeRow({
+  scale,
+  px,
+  base,
+  range,
+  onScale,
+  onPx,
+}: {
+  scale: TextScale;
+  px?: number;
+  base: number;
+  range: readonly [number, number];
+  onScale: (s: TextScale) => void;
+  onPx: (v: number) => void;
+}) {
+  const shown = px ?? Math.round(base * TEXT_SCALE[scale]);
+  const [t, setT] = useState(String(shown));
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!focused.current) setT(String(shown));
+  }, [shown]);
+  const commit = (v: number) => {
+    if (!isFinite(v)) return setT(String(shown));
+    const c = Math.max(range[0], Math.min(range[1], Math.round(v)));
+    setT(String(c));
+    if (c !== shown || px === undefined) onPx(c);
+  };
+  return (
+    <View style={[ui.row, {alignItems: 'center', flexWrap: 'wrap'}]}>
+      {(['S', 'M', 'L', 'XL'] as TextScale[]).map(sz => {
+        const on = px === undefined && scale === sz;
+        return (
+          <TouchableOpacity key={sz} style={[ui.choice, on && ui.choiceOn]} onPress={() => onScale(sz)}>
+            <Text style={[ui.choiceText, {fontSize: sz === 'S' ? 13 : sz === 'M' ? 15 : sz === 'L' ? 18 : 22}, on && ui.choiceTextOn]}>{sz}</Text>
+          </TouchableOpacity>
+        );
+      })}
+      <View style={{flexDirection: 'row', alignItems: 'center', marginLeft: 10}}>
+        <Mini label="−" onPress={() => commit(shown - 1)} />
+        <TextInput
+          style={[ui.titleInput, {width: 64, textAlign: 'center', marginHorizontal: 6, paddingVertical: 4}, px !== undefined && {borderWidth: 2}]}
+          value={t}
+          keyboardType="numeric"
+          onChangeText={setT}
+          onFocus={() => (focused.current = true)}
+          onEndEditing={() => {
+            focused.current = false;
+            commit(parseInt(t, 10));
+          }}
+          onSubmitEditing={() => commit(parseInt(t, 10))}
+        />
+        <Text style={ui.itemText}>px</Text>
+        <Mini label="＋" onPress={() => commit(shown + 1)} />
+      </View>
+    </View>
+  );
+}
+
 function SpacingRow({label, value, fallback, start, onChange}: {label: string; value?: number; fallback: string; start: number; onChange: (v: number | undefined) => void}) {
   const step = (d: number) => onChange(Math.max(0, Math.min(MAX_SPACING, (value ?? start) + d)));
   return (

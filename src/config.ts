@@ -341,6 +341,22 @@ export function blockHeightPx(z: ZoneCommon): number {
 
 /** Dashboard text size (also enlarges tap targets). */
 export type TextScale = 'S' | 'M' | 'L' | 'XL';
+/** What S / M / L / XL multiply the base sizes by. */
+export const TEXT_SCALE: Record<TextScale, number> = {S: 1, M: 1.18, L: 1.4, XL: 1.7};
+/** Base sizes (px at scale 1): list text, and block titles (12 in most designs;
+ *  the boxed and card titles are 1 px bigger, the ledger ones 1 px smaller). */
+export const TEXT_BASE_PX = 14;
+export const HEADING_BASE_PX = 12;
+export const TEXT_PX_RANGE = [8, 48] as const;
+export const HEADING_PX_RANGE = [8, 40] as const;
+
+/** The text scale in force: a typed px size, else the S / M / L / XL choice. */
+export function textScaleOf(c: {textScale?: TextScale; textPx?: number} | null | undefined): number {
+  return c?.textPx ? c.textPx / TEXT_BASE_PX : TEXT_SCALE[c?.textScale ?? 'L'] ?? 1.4;
+}
+export function headingScaleOf(c: {headingScale?: TextScale; headingPx?: number} | null | undefined): number {
+  return c?.headingPx ? c.headingPx / HEADING_BASE_PX : TEXT_SCALE[c?.headingScale ?? 'S'] ?? 1;
+}
 
 export interface DashboardConfig {
   bubble: {mode: BubbleMode};
@@ -350,6 +366,10 @@ export interface DashboardConfig {
   textScale: TextScale;
   /** Zone-title size, independent from the content text ('S' = the historical look). */
   headingScale: TextScale;
+  /** Text size typed in px (list text); overrides textScale. */
+  textPx?: number;
+  /** Block title size typed in px; overrides headingScale. */
+  headingPx?: number;
   /** A MyStyle/fonts .ttf/.otf path to use for dashboard text; '' / undefined = system default. */
   font?: string;
   /** Show each block's type icon on its dashboard title. */
@@ -533,9 +553,13 @@ export function normalize(raw: any): DashboardConfig {
     const v = raw?.spacing?.[k];
     if (typeof v === 'number' && isFinite(v)) spacing[k] = Math.max(0, Math.min(MAX_SPACING, Math.round(v)));
   }
+  const px = (v: any, [lo, hi]: readonly [number, number]) =>
+    typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : undefined;
+  const textPx = px(raw?.textPx, TEXT_PX_RANGE);
+  const headingPx = px(raw?.headingPx, HEADING_PX_RANGE);
   const lines: LineWeight | undefined = raw?.lines === 'thin' || raw?.lines === 'bold' ? raw.lines : undefined;
   const rows: RowSpacing | undefined = raw?.rows === 'tight' || raw?.rows === 'airy' ? raw.rows : undefined;
-  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
+  return {bubble: {mode}, scan, theme, layout, textScale, headingScale, ...(textPx ? {textPx} : {}), ...(headingPx ? {headingPx} : {}), font, showIcons, corners, ...(Object.keys(spacing).length ? {spacing} : {}), ...(lines ? {lines} : {}), ...(rows ? {rows} : {}), clipFrame, clipText, clipFontSize, clipFontPath, clipBacklink, debugLog, zones};
 }
 
 function isZone(z: any): z is Zone {

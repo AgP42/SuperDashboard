@@ -104,7 +104,10 @@ The Look step is grouped into **collapsible cards** (tap a card's header to fold
   of a list), to air out the layout or pack more in; one of
   **9 designs** (Ledger, Boxed, Airy, Grid black, Grid grey, Compact, Card, Minimal, Underline), previewed
   live on your own layout and corners; and the **bubble** On / Off.
-- **Text & font**: **text size** and an independent **heading size** (S / M / L / XL); the **font**
+- **Text & font**: **text size** and an independent **heading size**: S / M / L / XL, or your own
+  size in px (type it, or − / ＋ by 1 px; text 8-48 px, titles 8-40 px; a letter goes back to the
+  presets). The text size is the size of list rows; the title size is that of most designs (Boxed and
+  Card titles are 1 px bigger, Ledger ones 1 px smaller). The **font**
   (System default, or any `.ttf` / `.otf` you drop into `MyStyle/fonts`); **block icons** show/hide.
 - **Note capture**: defaults for Clips & To-dos (the on-note **frame**, the **↩ source** link, and
   **Handwriting / OCR text** with its pasted-text size & font). See the Note Clips and To-do modules.
