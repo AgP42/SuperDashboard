@@ -10,48 +10,52 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.5.14 — 2026-12-13
+## v2.5.15 — 2026-12-13
+
+![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
 ### New
 - **Quick create block.** Big buttons that each make a new note, Atelier drawing or typed document
-  (.docx) in its own folder: a "Daily", a "Meeting", a "Sketch"… Each button has its label, icon,
-  folder (optionally one sub-folder per month, such as 2026_12) and name, built from {stamp}, {date},
-  {time}, {day}, {week} and {folder}. A note also has its template, handwriting recognition and
-  orientation. A tap shows the name and folder, both changeable, before Create. A drawing opens
-  Atelier's own "new drawing" screen in the folder.
-
+  (.docx) in its own folder: a "Daily", a "Meeting", a "Sketch"… Each button has its label, an icon
+  (71 to choose from, by theme), its folder (optionally one sub-folder per month, such as 2026_12) and
+  its name, built from tags: {stamp}, {date}, {time}, {day}, {week}, {yyyy}, {mm}, {dd}, {folder}. A
+  note also has its template, handwriting recognition and orientation. A tap shows the name and
+  folder, both changeable, before Create (or creates right away, your choice); when the name is
+  taken, it opens that file or makes "name (2)". A drawing opens Atelier's own "new drawing" screen
+  in the folder. Note and document creation come from
+  [SuperHubOne](https://github.com/weedwhitesandwine/SuperHubOne), thanks!
 - **Calendar: weekly and monthly notes.** Tap a week number to open that week's note, or the month
   name for that month's note; one is made when there's none yet (`Note/Weekly/2026-W50`,
-  `Note/Monthly/2026-12` by default), with the same settings as daily notes: folder, a folder per
-  month, name, template, recognition, orientation. A dot shows the weeks and months that have a note.
-  In the block's settings, **Notes from the calendar** has one Off / On switch for each: daily,
-  weekly, monthly.
-
-### Improved
-- **Text & font: weights and title alignment.** Light, Normal, Medium or Bold for the list text and,
-  separately, for block titles (or the design's own); titles left or centred.
+  `Note/Monthly/2026-12` by default). A dot shows the weeks and months that have a note. In the
+  block's settings, **Notes from the calendar** has one Off / On switch each for daily, weekly and
+  monthly notes.
+- **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
+  per month (`Note/Daily/2026_12`), a name built from the day's tags, template, handwriting
+  recognition and orientation. Your 2.5.1 name choice carries over, so your daily notes are still
+  found.
+- **Look: make the dashboard yours.**
+  - **Lines**: Thin, Normal or Bold frames, title rules and button borders.
+  - **Spacing**: the space between blocks, between columns, inside blocks and around the page
+    (− / ＋, 4 px steps), and the space between list rows (Tight, Normal, Airy).
+  - **Text and heading size in px**: next to S / M / L / XL, type the exact size you want.
+  - **Weights**: Light, Normal, Medium or Bold for the list text and, separately, for block titles.
+  - **Title alignment**: left or centred.
 - **Clock: its own font and weight.** Choose a MyStyle font for the clock alone, and how bold the
   time is.
-- **Text and heading size in px.** Next to S / M / L / XL, type the exact size you want (or − / ＋
-  by 1 px).
-- **Look → Spacing.** Set the space between blocks, between columns, inside blocks and around the
-  page (− / ＋, 4 px steps), and the space between list rows (Tight, Normal, Airy), to air out the
-  dashboard or fit more on it. Default keeps today's look.
-- **Quick create: 71 icons**, by theme (writing, work, time and tasks, ideas, home, health, out and
-  about, creative, markers), behind a **Change…** button: crisp black symbols and emoji drawn in grey.
-- **Look → Lines.** Thin, Normal or Bold frames, title rules and button borders.
-- **Calendar daily notes: the same settings as a Quick create note.** Folder, optionally one folder
-  per month (`Note/Daily/2026_12`), name built from the day's tags ({date}, {day}, {week}, {yyyy},
-  {mm}, {dd}, {folder}), template, handwriting recognition and orientation. Your 2.5.1 name choice
-  carries over, so your daily notes are still found. A day's note is only looked for where a new
-  one would go: after switching to a folder per month, move the older notes there to see their dot.
-- **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
-  were, with the same block still open (it used to jump back to the top of the page).
-- **Choosing one folder** (daily notes, Quick create) opens on the current folder, with a
-  **Use this folder** button, instead of the multi-select list.
-- "Page style" is now called **template**, as on the Supernote.
+
+### Improved
 - **Typed documents (.docx)** show in Recent (All and Documents) and can be added as shortcuts; a
   tap opens them in the document editor.
+- **Settings keep your place.** After choosing a folder, an app or a keyword, you're back where you
+  were, with the same block still open (it used to jump back to the top of the page).
+- **Choosing one folder** (calendar notes, Quick create) opens on the current folder, with a
+  **Use this folder** button, instead of the multi-select list.
+- "Page style" is now called **template**, as on the Supernote.
+
+### Good to know
+- Calendar notes are found by their name, and only where a new one would go: after changing the
+  folder, the name or "a folder per month", the notes made before lose their dot until you move or
+  rename them to match.
 
 ### Fixed
 - **Reset** and **Save/load config → Load** now give exactly that config: a setting changed since

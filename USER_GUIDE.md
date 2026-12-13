@@ -5,13 +5,20 @@
 SuperDashboard adds a floating **house bubble** (and a toolbar button) to your Supernote. One tap opens
 a **dashboard you compose yourself** from **modules**: shortcuts, a file browser, search (names,
 keywords and note headings), a Contents outline of the note you're in, recent files, stars, keywords, a
-clock, a calendar, a calculator, device status, app launchers, and Note Clips and To-dos (captured from notes, and from PDFs /
-EPUBs), plus your Supernote to-dos when you use the Relay app. Lay them out in 1, 2 or 3 columns, in
-the design and font you like. It runs **fully on-device and offline**: no account, no network.
+clock, a calendar with daily, weekly and monthly notes, a calculator, Quick create buttons for new
+notes, drawings and documents, device status, app launchers, and Note Clips and To-dos (captured from
+notes, and from PDFs / EPUBs), plus your Supernote to-dos when you use the Relay app. Lay them out in 1,
+2 or 3 columns, in the design, font, sizes and spacing you like. It runs **fully on-device and
+offline**: no account, no network.
 
 | A note page: a star, a clip, a to-do | The dashboard it builds |
 |---|---|
 | ![A source note page](docs/img/note-source.png) | ![The dashboard](docs/img/dashboard-hero2.png) |
+
+Another layout: Clock (in a MyStyle font), Calendar, Recent, Calculator, Search, Quick create and
+more, in two columns with the Compact design and a pixel font.
+
+![A two-column dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)
 
 ### Works with Relay
 
@@ -90,9 +97,9 @@ Open Settings from **⚙ Configuration** (or the toolbar button on first run). I
 
 The Look step is grouped into **collapsible cards** (tap a card's header to fold/unfold it).
 
-| Layout & theme | Text & font · Note capture · Scanning |
-|---|---|
-| ![Look: Layout & theme](docs/img/config-look.png) | ![Look: the other cards](docs/img/config-look-2.png) |
+| Layout, corners, lines, spacing | Designs, bubble, text size | Font, weights, note capture |
+|---|---|---|
+| ![Look: Layout & theme](docs/img/config-look.png) | ![Look: designs and text size](docs/img/config-look-designs.png) | ![Look: font and weights](docs/img/config-look-2.png) |
 
 - **Layout & theme**: **1 / 2 / 3** columns (each an independent vertical stack); **vertical flow**
   (Masonry = natural height, or Fixed height = a set height that scrolls inside — Short / Medium / Tall
@@ -396,8 +403,9 @@ collaboration:
 ### 4.14 📅 Calendar
 
 **What it does:** this month at a glance: today marked, weekends greyed, optional week numbers. **◀ ▶**
-browse the months; tap the month name to come back to today. The calendar always shows 6 weeks, so the
-block keeps the same height every month.
+browse the months; tap the month name to come back to today (with monthly notes on, the **↺** next to
+it does). The calendar always shows 6 weeks, so the block keeps the same height every month. It can
+also open, or make, a note for each day, week or month.
 **How to configure:**
 - **Week starts on** Auto (from the region), Monday, Sunday or Saturday.
 - **Week numbers** Off / ISO (Europe) / US. ISO numbers stay right even with a Sunday start.
@@ -428,9 +436,14 @@ block keeps the same height every month.
   **Week numbers** is Off (ISO numbers then). With monthly notes on, the month name no longer jumps
   back to this month: tap the **↺** next to it.
 
-| The Calendar block | Its configuration |
+| The Calendar block (a dot under 13: that day has a note) | Its configuration |
 |---|---|
 | ![Calendar module](docs/img/mod-calendar.png) | ![Calendar config](docs/img/calendar-config.png) |
+
+Notes from the calendar: daily notes on (folder, name, template, recognition, orientation), weekly
+and monthly notes off, and the live preview:
+
+![Calendar notes settings](docs/img/calendar-notes.png)
 
 ### 4.15 🧮 Calculator
 
@@ -481,6 +494,15 @@ Each button has:
 - **On tap**: confirm the name and folder first, or create right away;
 - **If the name is already taken**: open that file (handy for one note a day, named `{date}`) or make
   another, "name (2)".
+
+| The Quick create block | Its configuration |
+|---|---|
+| ![Quick create module](docs/img/mod-quick.png) | ![Quick create config](docs/img/quick-config.png) |
+
+A button's settings (🔧): label, icon (**Change…** opens 71 icons by theme), what it makes, folder,
+name, template, recognition, orientation, on tap, if the name is taken:
+
+![A Quick create button's settings](docs/img/quick-button.png)
 
 **Good to know:** the block reads nothing until you tap it. Characters a file name can't hold
 (`/ \ : * ? " < > |`) become `_`. Note and document creation come from
