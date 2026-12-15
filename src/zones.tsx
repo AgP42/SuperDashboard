@@ -1693,9 +1693,9 @@ function StarsZone({zone, scan, theme, ts, sib, nonce}: {zone: Extract<Zone, {ty
   // Memoized: progress ticks during a scan re-render the zone ~3×/s, and each
   // full-body rebuild is an expensive e-ink render of unchanged results.
   const body = useMemo(() => {
-    // Cap how many handwriting strips render at once: each is a full-page
-    // bitmap, so an unbounded list could exhaust memory. Beyond the cap we
-    // fall back to "p.N".
+    // Strips cut per star (2.6.1+) are small and always shown. An older cache
+    // entry still holds the whole page clipped in the view: a full-page bitmap
+    // each, so those stay capped (they are re-cut on the next scan).
     const IMG_CAP = 12;
     let shown = 0;
     const notes = (cached?.notes ?? [])
@@ -1714,8 +1714,8 @@ function StarsZone({zone, scan, theme, ts, sib, nonce}: {zone: Extract<Zone, {ty
               return Array.from({length: n2}).map((_, k) => {
                 const txt = p.texts?.[k];
                 const img = p.lines?.[k];
-                const useImg = !!(img && img.png) && shown < IMG_CAP;
-                if (useImg) shown++;
+                const useImg = !!(img && img.png) && (!!img.strip || shown < IMG_CAP);
+                if (useImg && !img!.strip) shown++;
                 return (
                   <View key={`${j}-${k}`} style={{flexDirection: 'row', alignItems: 'center'}}>
                     <TouchableOpacity style={{flex: 1}} onPress={() => openFile(n.file, p.page)}>

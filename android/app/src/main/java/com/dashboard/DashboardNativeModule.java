@@ -8,6 +8,9 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapRegionDecoder;
+import android.graphics.Rect;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -35,6 +38,7 @@ import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.modules.core.DeviceEventManagerModule;
@@ -506,6 +510,64 @@ public class DashboardNativeModule extends ReactContextBaseJavaModule {
             promise.resolve(removed);
         } catch (Exception e) {
             promise.reject("PRUNE_FAILED", e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Cut horizontal strips out of a page PNG and save each as its own PNG, so
+     * the Stars block shows a small image per star instead of the whole page
+     * bitmap clipped to one line (a full page per star ran out of memory, hence
+     * the old 12-image cap). Only each strip's rows are decoded.
+     * bands: [[y0, y1], ...] as fractions of the page height.
+     * Resolves [{path, w, h}] (path '' for a band that failed).
+     * Pages wider than maxW are downsampled by 2.
+     */
+    @ReactMethod
+    public void cropStrips(String src, ReadableArray bands, String outPrefix, int maxW, Promise promise) {
+        BitmapRegionDecoder dec = null;
+        try {
+            dec = BitmapRegionDecoder.newInstance(src, false);
+            int w = dec.getWidth(), h = dec.getHeight();
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = (maxW > 0 && w > maxW) ? 2 : 1;
+            WritableArray out = Arguments.createArray();
+            for (int k = 0; k < bands.size(); k++) {
+                WritableMap m = Arguments.createMap();
+                String path = "";
+                int bw = 0, bh = 0;
+                try {
+                    ReadableArray b = bands.getArray(k);
+                    int y0 = Math.max(0, (int) Math.floor(b.getDouble(0) * h));
+                    int y1 = Math.min(h, (int) Math.ceil(b.getDouble(1) * h));
+                    if (y1 > y0) {
+                        Bitmap bmp = dec.decodeRegion(new Rect(0, y0, w, y1), o);
+                        if (bmp != null) {
+                            File f = new File(outPrefix + k + ".png");
+                            java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                            try {
+                                bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                            } finally {
+                                fos.close();
+                            }
+                            bw = bmp.getWidth();
+                            bh = bmp.getHeight();
+                            bmp.recycle();
+                            path = f.getAbsolutePath();
+                        }
+                    }
+                } catch (Exception ignored) {
+                    path = "";
+                }
+                m.putString("path", path);
+                m.putInt("w", bw);
+                m.putInt("h", bh);
+                out.pushMap(m);
+            }
+            promise.resolve(out);
+        } catch (Exception e) {
+            promise.reject("CROP_FAILED", e.getClass().getSimpleName(), e);
+        } finally {
+            if (dec != null) dec.recycle();
         }
     }
 
