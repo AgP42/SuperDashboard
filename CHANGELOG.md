@@ -10,7 +10,7 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
-## v2.6.1 — unreleased
+## v2.6.1 — 2026-12-15
 
 ### Fixed
 
