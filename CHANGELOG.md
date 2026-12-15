@@ -10,6 +10,16 @@ the `.snplg` goes in your device's `MyStyle` folder, then
 
 ---
 
+## v2.6.1 — 2026-12-15
+
+### Fixed
+
+- **Stars:** every star now shows its handwritten line. Before, only the first 12
+  had an image and the rest showed just "p.N ★k". Each line is now cut into its own
+  small image, so there's no limit. Existing previews are redone on the next scan.
+
+---
+
 ## v2.6.0 — 2026-12-13
 
 ![A dashboard with Quick create and the calendar](docs/img/dashboard-hero3.png)

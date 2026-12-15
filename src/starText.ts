@@ -34,6 +34,7 @@ export interface LineImg {
   yFrac: number; // strip top as a fraction of page height
   hFrac: number; // strip height as a fraction of page height
   aspect: number; // page width/height (px) for display
+  strip?: boolean; // png is this star's own cropped strip (yFrac 0, hFrac 1); else a whole page (pre-2.6.1)
 }
 
 interface Box {
@@ -186,24 +187,43 @@ export async function recognize(elements: any[], size: any): Promise<string> {
 }
 
 /** A cropped handwriting strip per star on page `page0` (0-based), top→bottom.
- *  `mtime` keys the PNG; older PNGs for this page are pruned. [] on failure. */
+ *  The page is rendered once, then each star's line is cut out natively into
+ *  its own small PNG (line_<hash>_p<n>_<mtime>_s<k>.png) and the page PNG is
+ *  deleted: the dashboard decodes only strips, so it can show every star (a
+ *  whole-page bitmap per star ran out of memory past ~12). If cropping is not
+ *  available, falls back to the page PNG clipped in the view.
+ *  `mtime` keys the PNGs; this page's older ones are pruned first. [] on failure. */
 export async function starLineImages(path: string, page0: number, mtime: number): Promise<LineImg[]> {
   const g = await readStarGeom(path, page0);
   if (!g) return [];
   try {
     const dir = await cacheDir();
-    const png = `${dir}line_${hashPath(path)}_p${page0}_${mtime}.png`;
+    const prefix = `line_${hashPath(path)}_p${page0}_`;
+    await Promise.resolve(DashboardNative?.pruneMatching?.(dir, prefix, '')).catch(() => {});
+    const name = `${prefix}${mtime}.png`;
+    const png = dir + name;
     const r: any = await PluginFileAPI.generateNotePng({notePath: path, page: page0, times: 1, pngPath: png, type: 0});
     if (!(r === true || r?.success)) return g.stars.map(() => ({png: '', yFrac: 0, hFrac: 0, aspect: g.aspect}));
-    // keep only this page's current PNG; drop stale-mtime ones
-    const name = png.substring(png.lastIndexOf('/') + 1);
-    DashboardNative?.pruneMatching?.(dir, `line_${hashPath(path)}_p${page0}_`, name).catch(() => {});
-    return g.stars.map(st => {
+    const bands = g.stars.map(st => {
       const pad = (st.bot - st.top) * 0.12;
       const y0 = Math.max(0, st.top - pad);
       const y1 = Math.min(g.maxX, st.bot + pad);
-      return {png, yFrac: y0 / g.maxX, hFrac: (y1 - y0) / g.maxX, aspect: g.aspect};
+      return [y0 / g.maxX, y1 / g.maxX];
     });
+    if (DashboardNative?.cropStrips) {
+      try {
+        const cut: {path: string; w: number; h: number}[] = await DashboardNative.cropStrips(png, bands, `${dir}${prefix}${mtime}_s`, 1200);
+        DashboardNative.pruneMatching(dir, name, '').catch(() => {}); // the page PNG is no longer needed
+        return cut.map(c =>
+          c.path && c.w > 0 && c.h > 0
+            ? {png: c.path, yFrac: 0, hFrac: 1, aspect: c.w / c.h, strip: true}
+            : {png: '', yFrac: 0, hFrac: 0, aspect: g.aspect},
+        );
+      } catch {
+        /* fall back to the page PNG below */
+      }
+    }
+    return bands.map(([y0, y1]) => ({png, yFrac: y0, hFrac: y1 - y0, aspect: g.aspect}));
   } finally {
     await recycleGeom(g);
   }

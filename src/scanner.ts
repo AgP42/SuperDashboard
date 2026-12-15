@@ -183,6 +183,19 @@ async function loadCache(): Promise<Map<string, FileScan>> {
       const obj = timedSync('scancache:parse', () => JSON.parse(text));
       if (obj.version === CACHE_VERSION) for (const [k, v] of Object.entries(obj.files ?? {})) map.set(k, v as FileScan);
       else plog(`scancache v${obj.version} discarded (now v${CACHE_VERSION}): one full rescan`);
+      // Previews from before 2.6.1 hold a whole page per star (capped at 12 on
+      // screen): drop them so the next scan cuts one strip per star. Only the
+      // previews are redone, not the star reads.
+      for (const e of map.values()) {
+        if ((e.stars ?? []).some(p => (p.lines ?? []).some(l => l?.png && !l.strip))) {
+          for (const p of e.stars ?? []) {
+            delete p.lines;
+            delete p.texts;
+          }
+          if (e.starsLineMode) e.starsLineMode = 'off';
+          cacheDirty = true;
+        }
+      }
       if (migrated) {
         // Migrated entries reference line PNGs in the legacy dir, which we
         // purge; drop the previews so the next scan regenerates them in the
